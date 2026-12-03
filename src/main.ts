@@ -5,6 +5,7 @@ import { Adapter, type AdapterOptions } from '@iobroker/adapter-core';
 import { images } from './lib/images';
 import * as tools from './lib/tools';
 import { TransitionFilter } from './lib/transitionFilter';
+import { expertChanges, groupObjects } from './lib/expertFlags';
 import { metaRoles } from './lib/roles';
 
 import type {
@@ -105,6 +106,14 @@ export class HomematicRpc extends Adapter {
     private readonly iconDir = join(__dirname, '..', 'admin', 'icons');
     /** icon file -> `common.icon` value, so each SVG is read from disk only once */
     private readonly iconCache = new Map<string, string>();
+
+    /** The check of `common.expert` runs X ms after the last change of objects, so a burst of new devices is one run */
+    private readonly EXPERT_FLAGS_DELAY_MS = 5_000;
+    private expertFlagsTimer?: ioBroker.Timeout;
+    /** A check of `common.expert` is running */
+    private expertFlagsRunning = false;
+    /** Objects changed while the check was running: it runs once more afterwards */
+    private expertFlagsAgain = false;
 
     private readonly methods = {
         event: (err: any, params: any) => {
@@ -250,6 +259,73 @@ export class HomematicRpc extends Adapter {
         }
     }
 
+    /**
+     * Checks `common.expert` of all states of the instance a few seconds after the last call, see
+     * {@link updateExpertFlags}. Called at start, for the states of older versions, and whenever states were created.
+     */
+    private scheduleExpertFlags(): void {
+        if (this.expertFlagsTimer) {
+            this.clearTimeout(this.expertFlagsTimer);
+        }
+        this.expertFlagsTimer = this.setTimeout(() => {
+            this.expertFlagsTimer = undefined;
+            void this.updateExpertFlags();
+        }, this.EXPERT_FLAGS_DELAY_MS);
+    }
+
+    /**
+     * Every state the type-detector does not use for a device gets `common.expert`, so admin shows it only in expert
+     * mode; a state it uses loses the flag (see lib/expertFlags.ts). Only states whose flag is wrong are written.
+     */
+    private async updateExpertFlags(): Promise<void> {
+        if (this.expertFlagsRunning) {
+            this.expertFlagsAgain = true;
+            return;
+        }
+        this.expertFlagsRunning = true;
+        let hidden = 0;
+        let shown = 0;
+        try {
+            const objects = (await this.getAdapterObjectsAsync()) as Record<string, ioBroker.Object>;
+            for (const group of groupObjects(objects, this.namespace).values()) {
+                for (const { id, expert } of expertChanges(group)) {
+                    try {
+                        if (expert) {
+                            await this.extendForeignObjectAsync(id, { common: { expert: true } });
+                            hidden++;
+                        } else {
+                            // `expert` is `true` or absent: extendObject cannot remove it
+                            const obj = await this.getForeignObjectAsync(id);
+                            if (obj?.common?.expert) {
+                                delete obj.common.expert;
+                                await this.setForeignObjectAsync(id, obj);
+                                shown++;
+                            }
+                        }
+                    } catch (e: unknown) {
+                        this.log.warn(`Cannot update the expert flag of ${id}: ${(e as Error).message}`);
+                    }
+                }
+                // a device at a time, the detection of a large installation must not block the events
+                await new Promise(resolve => setImmediate(resolve));
+            }
+        } catch (e: unknown) {
+            this.log.warn(`Cannot check the expert flag of the states: ${(e as Error).message}`);
+        } finally {
+            this.expertFlagsRunning = false;
+        }
+
+        if (hidden || shown) {
+            this.log.info(
+                `States not used by the type-detector are visible in expert mode only: ${hidden} state(s) hidden, ${shown} shown again`,
+            );
+        }
+        if (this.expertFlagsAgain) {
+            this.expertFlagsAgain = false;
+            this.scheduleExpertFlags();
+        }
+    }
+
     private async onReady(): Promise<void> {
         this.deviceManagement = new dmHmRpc(this);
 
@@ -290,6 +366,8 @@ export class HomematicRpc extends Adapter {
         await this.setState('info.connection', false, true);
 
         await this.migrateDeviceIcons();
+        // states of older versions, and of devices whose roles changed with an update
+        this.scheduleExpertFlags();
 
         const lite = this.config.daemon === 'openccu-lite';
         if (lite) {
@@ -631,6 +709,8 @@ export class HomematicRpc extends Adapter {
                 read: true,
                 write: false,
                 def: '',
+                // not used by the type-detector
+                expert: true,
             },
             native: {},
         });
@@ -2483,6 +2563,9 @@ export class HomematicRpc extends Adapter {
 
         await this.getValueParamsets(queueValueParamsets);
         await this.updateFirmwareStates(deviceArr);
+        if (deviceArr.length) {
+            this.scheduleExpertFlags();
+        }
         if (this.lite) {
             // the objects were created with the address as name: the names of the system follow, and the values
             // the state store holds for them
@@ -2518,7 +2601,8 @@ export class HomematicRpc extends Adapter {
                 if (Object.keys(changed).length) {
                     await this.extendObjectAsync(deviceId, { native: changed });
                 }
-                await this.setObjectNotExistsAsync(stateId, {
+                // resolves without a value if the state already exists
+                const created: { id: string } | undefined = await this.setObjectNotExistsAsync(stateId, {
                     type: 'state',
                     common: {
                         name: 'FIRMWARE_UPDATE_STATE',
@@ -2530,6 +2614,10 @@ export class HomematicRpc extends Adapter {
                     },
                     native: {},
                 });
+                if (created) {
+                    // also for a known device, after the run of createDevices
+                    this.scheduleExpertFlags();
+                }
                 await this.setStateChangedAsync(stateId, description.FIRMWARE_UPDATE_STATE, true);
             } catch (e: unknown) {
                 this.log.error(`Cannot update the firmware update state of ${deviceId}: ${(e as Error).message}`);

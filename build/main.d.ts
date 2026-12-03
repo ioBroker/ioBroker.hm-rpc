@@ -42,6 +42,13 @@ export declare class HomematicRpc extends Adapter {
     private readonly iconDir;
     /** icon file -> `common.icon` value, so each SVG is read from disk only once */
     private readonly iconCache;
+    /** The check of `common.expert` runs X ms after the last change of objects, so a burst of new devices is one run */
+    private readonly EXPERT_FLAGS_DELAY_MS;
+    private expertFlagsTimer?;
+    /** A check of `common.expert` is running */
+    private expertFlagsRunning;
+    /** Objects changed while the check was running: it runs once more afterwards */
+    private expertFlagsAgain;
     private readonly methods;
     constructor(options?: Partial<AdapterOptions>);
     /**
@@ -68,6 +75,16 @@ export declare class HomematicRpc extends Adapter {
      * existing devices; it only writes when the icon actually differs.
      */
     private migrateDeviceIcons;
+    /**
+     * Checks `common.expert` of all states of the instance a few seconds after the last call, see
+     * {@link updateExpertFlags}. Called at start, for the states of older versions, and whenever states were created.
+     */
+    private scheduleExpertFlags;
+    /**
+     * Every state the type-detector does not use for a device gets `common.expert`, so admin shows it only in expert
+     * mode; a state it uses loses the flag (see lib/expertFlags.ts). Only states whose flag is wrong are written.
+     */
+    private updateExpertFlags;
     private onReady;
     /**
      * Connects to the openccu-lite system: the requests through lite-rpc, the events from its stream, no callback

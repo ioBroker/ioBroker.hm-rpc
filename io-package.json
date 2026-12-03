@@ -299,7 +299,8 @@
         "type": "boolean",
         "role": "indicator",
         "read": true,
-        "write": false
+        "write": false,
+        "expert": true
       }
     },
     {
@@ -343,7 +344,8 @@
         "role": "indicator.connected",
         "read": true,
         "write": false,
-        "def": false
+        "def": false,
+        "expert": true
       },
       "native": {}
     }

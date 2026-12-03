@@ -404,6 +404,9 @@ npm run update-images
 ```
 
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) Every state the type-detector does not use for a device (e.g. `DUTY_CYCLE`, `CONFIG_PENDING`, `ON_TIME`, `info.connection`) gets `common.expert`, so admin shows it only in expert mode. The states of existing installations are updated at start
+
 ### 4.3.2 (2026-11-24)
 - (@hobbyquaker) openccu-lite: the rooms and functions of the system get the enum ids hm-rega gives them (`enum.rooms.Living Room` instead of `enum.rooms.living-room`), so the enums of a CCU with hm-rega are carried on after the move; enums the adapter does not manage (rooms made in ioBroker) are no longer emptied. Enums an earlier version created with the old ids are removed when nothing else is in them
 - (@hobbyquaker) openccu-lite: an enum the adapter created that is no longer a room or function of the system and stays because another adapter has members in it (also one with the ids of 4.3.0/4.3.1) is named in the log, so it can be deleted by hand

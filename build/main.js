@@ -41,6 +41,7 @@ const adapter_core_1 = require("@iobroker/adapter-core");
 const images_1 = require("./lib/images");
 const tools = __importStar(require("./lib/tools"));
 const transitionFilter_1 = require("./lib/transitionFilter");
+const expertFlags_1 = require("./lib/expertFlags");
 const roles_1 = require("./lib/roles");
 const deviceManager_1 = require("./lib/deviceManager");
 const lite_1 = require("./lib/lite");
@@ -104,6 +105,12 @@ class HomematicRpc extends adapter_core_1.Adapter {
         this.iconDir = (0, node_path_1.join)(__dirname, '..', 'admin', 'icons');
         /** icon file -> `common.icon` value, so each SVG is read from disk only once */
         this.iconCache = new Map();
+        /** The check of `common.expert` runs X ms after the last change of objects, so a burst of new devices is one run */
+        this.EXPERT_FLAGS_DELAY_MS = 5_000;
+        /** A check of `common.expert` is running */
+        this.expertFlagsRunning = false;
+        /** Objects changed while the check was running: it runs once more afterwards */
+        this.expertFlagsAgain = false;
         this.methods = {
             event: (err, params) => {
                 if (err) {
@@ -231,6 +238,72 @@ class HomematicRpc extends adapter_core_1.Adapter {
             this.log.info(`Updated the icon of ${updated} existing device(s).`);
         }
     }
+    /**
+     * Checks `common.expert` of all states of the instance a few seconds after the last call, see
+     * {@link updateExpertFlags}. Called at start, for the states of older versions, and whenever states were created.
+     */
+    scheduleExpertFlags() {
+        if (this.expertFlagsTimer) {
+            this.clearTimeout(this.expertFlagsTimer);
+        }
+        this.expertFlagsTimer = this.setTimeout(() => {
+            this.expertFlagsTimer = undefined;
+            void this.updateExpertFlags();
+        }, this.EXPERT_FLAGS_DELAY_MS);
+    }
+    /**
+     * Every state the type-detector does not use for a device gets `common.expert`, so admin shows it only in expert
+     * mode; a state it uses loses the flag (see lib/expertFlags.ts). Only states whose flag is wrong are written.
+     */
+    async updateExpertFlags() {
+        if (this.expertFlagsRunning) {
+            this.expertFlagsAgain = true;
+            return;
+        }
+        this.expertFlagsRunning = true;
+        let hidden = 0;
+        let shown = 0;
+        try {
+            const objects = (await this.getAdapterObjectsAsync());
+            for (const group of (0, expertFlags_1.groupObjects)(objects, this.namespace).values()) {
+                for (const { id, expert } of (0, expertFlags_1.expertChanges)(group)) {
+                    try {
+                        if (expert) {
+                            await this.extendForeignObjectAsync(id, { common: { expert: true } });
+                            hidden++;
+                        }
+                        else {
+                            // `expert` is `true` or absent: extendObject cannot remove it
+                            const obj = await this.getForeignObjectAsync(id);
+                            if (obj?.common?.expert) {
+                                delete obj.common.expert;
+                                await this.setForeignObjectAsync(id, obj);
+                                shown++;
+                            }
+                        }
+                    }
+                    catch (e) {
+                        this.log.warn(`Cannot update the expert flag of ${id}: ${e.message}`);
+                    }
+                }
+                // a device at a time, the detection of a large installation must not block the events
+                await new Promise(resolve => setImmediate(resolve));
+            }
+        }
+        catch (e) {
+            this.log.warn(`Cannot check the expert flag of the states: ${e.message}`);
+        }
+        finally {
+            this.expertFlagsRunning = false;
+        }
+        if (hidden || shown) {
+            this.log.info(`States not used by the type-detector are visible in expert mode only: ${hidden} state(s) hidden, ${shown} shown again`);
+        }
+        if (this.expertFlagsAgain) {
+            this.expertFlagsAgain = false;
+            this.scheduleExpertFlags();
+        }
+    }
     async onReady() {
         this.deviceManagement = new deviceManager_1.dmHmRpc(this);
         if (this.config.suppressTransitionalLevel) {
@@ -260,6 +333,8 @@ class HomematicRpc extends adapter_core_1.Adapter {
         }
         await this.setState('info.connection', false, true);
         await this.migrateDeviceIcons();
+        // states of older versions, and of devices whose roles changed with an update
+        this.scheduleExpertFlags();
         const lite = this.config.daemon === 'openccu-lite';
         if (lite) {
             // the interface decides the daemon from here on: its paramset fixes and the device filter of newDevices
@@ -579,6 +654,8 @@ class HomematicRpc extends adapter_core_1.Adapter {
                 read: true,
                 write: false,
                 def: '',
+                // not used by the type-detector
+                expert: true,
             },
             native: {},
         });
@@ -2174,6 +2251,9 @@ class HomematicRpc extends adapter_core_1.Adapter {
         }
         await this.getValueParamsets(queueValueParamsets);
         await this.updateFirmwareStates(deviceArr);
+        if (deviceArr.length) {
+            this.scheduleExpertFlags();
+        }
         if (this.lite) {
             // the objects were created with the address as name: the names of the system follow, and the values
             // the state store holds for them
@@ -2206,7 +2286,8 @@ class HomematicRpc extends adapter_core_1.Adapter {
                 if (Object.keys(changed).length) {
                     await this.extendObjectAsync(deviceId, { native: changed });
                 }
-                await this.setObjectNotExistsAsync(stateId, {
+                // resolves without a value if the state already exists
+                const created = await this.setObjectNotExistsAsync(stateId, {
                     type: 'state',
                     common: {
                         name: 'FIRMWARE_UPDATE_STATE',
@@ -2218,6 +2299,10 @@ class HomematicRpc extends adapter_core_1.Adapter {
                     },
                     native: {},
                 });
+                if (created) {
+                    // also for a known device, after the run of createDevices
+                    this.scheduleExpertFlags();
+                }
                 await this.setStateChangedAsync(stateId, description.FIRMWARE_UPDATE_STATE, true);
             }
             catch (e) {
