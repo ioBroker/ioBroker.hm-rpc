@@ -407,7 +407,7 @@ npm run update-images
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 4.3.3 (2026-12-03)
 - (@GermanBluefox) Every state the type-detector does not use for a device (e.g. `DUTY_CYCLE`, `CONFIG_PENDING`, `ON_TIME`, `info.connection`) gets `common.expert`, so admin shows it only in expert mode. The states of existing installations are updated at start
 
 ### 4.3.2 (2026-11-24)
@@ -427,9 +427,6 @@ npm run update-images
 
 ### 4.2.4 (2026-10-22)
 * (@GermanBluefox) Do not re-register every 5 minutes if events with an outdated interface id keep arriving (#1542)
-
-### 4.2.3 (2026-10-19)
-* (@GermanBluefox) After an unclean stop, the CCU kept sending the events with the old interface ID and they were discarded silently. The adapter now removes an old registration before it registers, and registers again with a warning if events with an old ID of this instance arrive (#1542)
 
 ### Older changelog
 [here](OLD_CHANGELOG.md)
