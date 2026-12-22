@@ -210,13 +210,13 @@ Select the daemon **openccu-lite** and enter the address of the system in "HomeM
   Node.js, or the system is reached over HTTP).
 - **Take names, rooms and functions from the system** (default on): the devices, channels and states are named as on
   the system (`<channel name>.<DATAPOINT>` for the states, as hm-rega names them), and the rooms and functions of the
-  system fill `enum.rooms` and `enum.functions` - live, whenever a name or a room changes on the system. The enums get
-  the ids hm-rega gives the rooms and functions of a CCU, so scripts and visualizations keep working after a move from a
-  CCU with hm-rega: the name as it is, only a dot (and a character an object id cannot hold) becomes `_` (room
-  "Living Room" → `enum.rooms.Living Room`). An enum that exists with that id - the one hm-rega made - is carried on:
-  its name, icon and the members of other adapters stay. The CCU's own rooms and functions that hm-rega named by their
-  key (`enum.rooms.LivingRoom`, `enum.functions.Light`, …) are taken for the rooms openccu-lite named "Wohnzimmer",
-  "Licht", … when no enum of that name exists. A room tree is flattened: every node becomes an enum of its own, a
+  system fill `enum.rooms` and `enum.functions` - live, whenever a name or a room changes on the system. New enum IDs
+  keep the case of the source name and replace whitespace, dots and forbidden characters with underscores
+  ("Living Room" → `enum.rooms.Living_Room`). Existing IDs with spaces such as `enum.rooms.Living Room` are reused
+  so scripts and visualizations keep working. The adapter sets the display name only when creating an enum.
+  Later syncs preserve custom names, icons and members of other adapters. The CCU's own rooms and functions that
+  hm-rega named by their key (`enum.rooms.LivingRoom`, `enum.functions.Light`, …) are taken for the rooms openccu-lite named
+  "Wohnzimmer", "Licht", … when no enum of that name exists. A room tree is flattened: every node becomes an enum of its own, a
   nested one named by the names along its path (`EG` / `Bad` → `enum.rooms.EG_Bad`), and a channel is a member of its
   innermost room only. A rename on the system gives a new enum, as with hm-rega. The adapter manages only the members
   of its own instance, and only in the enums it manages (the ones of the system's rooms and functions, and the ones it
