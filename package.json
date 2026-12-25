@@ -65,7 +65,7 @@
     "pngjs": "^7.0.0",
     "rimraf": "^6.1.4",
     "ts-node": "^10.9.2",
-    "typescript": "~6.0.3"
+    "typescript": "~7.1.2"
   },
   "bugs": {
     "url": "https://github.com/ioBroker/ioBroker.hm-rpc/issues"
