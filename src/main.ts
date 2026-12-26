@@ -5,7 +5,7 @@ import { Adapter, type AdapterOptions } from '@iobroker/adapter-core';
 import { images } from './lib/images';
 import * as tools from './lib/tools';
 import { TransitionFilter } from './lib/transitionFilter';
-import { expertChanges, groupObjects } from './lib/expertFlags';
+import { expertChanges } from './lib/expertFlags';
 import { metaRoles } from './lib/roles';
 
 import type {
@@ -274,8 +274,8 @@ export class HomematicRpc extends Adapter {
     }
 
     /**
-     * Every state the type-detector does not use for a device gets `common.expert`, so admin shows it only in expert
-     * mode; a state it uses loses the flag (see lib/expertFlags.ts). Only states whose flag is wrong are written.
+     * The technical states get `common.expert`, so admin shows them only in expert mode; all other states lose the flag
+     * (see lib/expertFlags.ts). Only states whose flag is wrong are written.
      */
     private async updateExpertFlags(): Promise<void> {
         if (this.expertFlagsRunning) {
@@ -287,27 +287,23 @@ export class HomematicRpc extends Adapter {
         let shown = 0;
         try {
             const objects = (await this.getAdapterObjectsAsync()) as Record<string, ioBroker.Object>;
-            for (const group of groupObjects(objects, this.namespace).values()) {
-                for (const { id, expert } of expertChanges(group)) {
-                    try {
-                        if (expert) {
-                            await this.extendForeignObjectAsync(id, { common: { expert: true } });
-                            hidden++;
-                        } else {
-                            // `expert` is `true` or absent: extendObject cannot remove it
-                            const obj = await this.getForeignObjectAsync(id);
-                            if (obj?.common?.expert) {
-                                delete obj.common.expert;
-                                await this.setForeignObjectAsync(id, obj);
-                                shown++;
-                            }
+            for (const { id, expert } of expertChanges(objects, this.namespace)) {
+                try {
+                    if (expert) {
+                        await this.extendForeignObjectAsync(id, { common: { expert: true } });
+                        hidden++;
+                    } else {
+                        // extendObject cannot remove an attribute
+                        const obj = await this.getForeignObjectAsync(id);
+                        if (obj?.common?.expert) {
+                            delete obj.common.expert;
+                            await this.setForeignObjectAsync(id, obj);
+                            shown++;
                         }
-                    } catch (e: unknown) {
-                        this.log.warn(`Cannot update the expert flag of ${id}: ${(e as Error).message}`);
                     }
+                } catch (e: unknown) {
+                    this.log.warn(`Cannot update the expert flag of ${id}: ${(e as Error).message}`);
                 }
-                // a device at a time, the detection of a large installation must not block the events
-                await new Promise(resolve => setImmediate(resolve));
             }
         } catch (e: unknown) {
             this.log.warn(`Cannot check the expert flag of the states: ${(e as Error).message}`);
@@ -317,7 +313,7 @@ export class HomematicRpc extends Adapter {
 
         if (hidden || shown) {
             this.log.info(
-                `States not used by the type-detector are visible in expert mode only: ${hidden} state(s) hidden, ${shown} shown again`,
+                `Technical states are visible in expert mode only: ${hidden} state(s) hidden, ${shown} shown again`,
             );
         }
         if (this.expertFlagsAgain) {
@@ -709,7 +705,7 @@ export class HomematicRpc extends Adapter {
                 read: true,
                 write: false,
                 def: '',
-                // not used by the type-detector
+                // see INSTANCE_STATES in lib/expertFlags.ts
                 expert: true,
             },
             native: {},

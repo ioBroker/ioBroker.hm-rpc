@@ -252,8 +252,8 @@ class HomematicRpc extends adapter_core_1.Adapter {
         }, this.EXPERT_FLAGS_DELAY_MS);
     }
     /**
-     * Every state the type-detector does not use for a device gets `common.expert`, so admin shows it only in expert
-     * mode; a state it uses loses the flag (see lib/expertFlags.ts). Only states whose flag is wrong are written.
+     * The technical states get `common.expert`, so admin shows them only in expert mode; all other states lose the flag
+     * (see lib/expertFlags.ts). Only states whose flag is wrong are written.
      */
     async updateExpertFlags() {
         if (this.expertFlagsRunning) {
@@ -265,29 +265,25 @@ class HomematicRpc extends adapter_core_1.Adapter {
         let shown = 0;
         try {
             const objects = (await this.getAdapterObjectsAsync());
-            for (const group of (0, expertFlags_1.groupObjects)(objects, this.namespace).values()) {
-                for (const { id, expert } of (0, expertFlags_1.expertChanges)(group)) {
-                    try {
-                        if (expert) {
-                            await this.extendForeignObjectAsync(id, { common: { expert: true } });
-                            hidden++;
-                        }
-                        else {
-                            // `expert` is `true` or absent: extendObject cannot remove it
-                            const obj = await this.getForeignObjectAsync(id);
-                            if (obj?.common?.expert) {
-                                delete obj.common.expert;
-                                await this.setForeignObjectAsync(id, obj);
-                                shown++;
-                            }
-                        }
+            for (const { id, expert } of (0, expertFlags_1.expertChanges)(objects, this.namespace)) {
+                try {
+                    if (expert) {
+                        await this.extendForeignObjectAsync(id, { common: { expert: true } });
+                        hidden++;
                     }
-                    catch (e) {
-                        this.log.warn(`Cannot update the expert flag of ${id}: ${e.message}`);
+                    else {
+                        // extendObject cannot remove an attribute
+                        const obj = await this.getForeignObjectAsync(id);
+                        if (obj?.common?.expert) {
+                            delete obj.common.expert;
+                            await this.setForeignObjectAsync(id, obj);
+                            shown++;
+                        }
                     }
                 }
-                // a device at a time, the detection of a large installation must not block the events
-                await new Promise(resolve => setImmediate(resolve));
+                catch (e) {
+                    this.log.warn(`Cannot update the expert flag of ${id}: ${e.message}`);
+                }
             }
         }
         catch (e) {
@@ -297,7 +293,7 @@ class HomematicRpc extends adapter_core_1.Adapter {
             this.expertFlagsRunning = false;
         }
         if (hidden || shown) {
-            this.log.info(`States not used by the type-detector are visible in expert mode only: ${hidden} state(s) hidden, ${shown} shown again`);
+            this.log.info(`Technical states are visible in expert mode only: ${hidden} state(s) hidden, ${shown} shown again`);
         }
         if (this.expertFlagsAgain) {
             this.expertFlagsAgain = false;
@@ -654,7 +650,7 @@ class HomematicRpc extends adapter_core_1.Adapter {
                 read: true,
                 write: false,
                 def: '',
-                // not used by the type-detector
+                // see INSTANCE_STATES in lib/expertFlags.ts
                 expert: true,
             },
             native: {},

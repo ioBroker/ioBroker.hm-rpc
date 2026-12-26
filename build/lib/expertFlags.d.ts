@@ -6,23 +6,20 @@ export interface ExpertChange {
     expert: boolean;
 }
 /**
- * Splits the objects of an instance into the groups detected together: a device with its channels and states, the
- * `info` channel, or a single state at the top of the instance, like `updated`.
+ * Whether a state is of interest only to someone who knows HomeMatic in depth
+ *
+ * @param id full ID of the state
+ * @param objects all objects of the instance, keyed by their full ID
+ * @param namespace the namespace of the instance, e.g. `hm-rpc.0`
+ */
+export declare function isTechnicalState(id: string, objects: Record<string, ioBroker.Object>, namespace: string): boolean;
+/**
+ * The states of an instance whose `common.expert` has to be changed
+ *
+ * A technical state gets the flag, unless the user has set it to `false`. Every other state loses it, version 4.3.3
+ * has set it for a lot of them.
  *
  * @param objects all objects of the instance, keyed by their full ID
  * @param namespace the namespace of the instance, e.g. `hm-rpc.0`
- * @returns the objects of every group, keyed by the full ID of the group's top object
  */
-export declare function groupObjects(objects: Record<string, ioBroker.Object>, namespace: string): Map<string, Record<string, ioBroker.Object>>;
-/**
- * The IDs of the states the type-detector uses in the channels of one group
- *
- * @param objects the objects of the group (see {@link groupObjects}), keyed by their full ID
- */
-export declare function usedStateIds(objects: Record<string, ioBroker.Object>): Set<string>;
-/**
- * The states of one group whose `common.expert` does not match their use by the type-detector
- *
- * @param objects the objects of the group (see {@link groupObjects}), keyed by their full ID
- */
-export declare function expertChanges(objects: Record<string, ioBroker.Object>): ExpertChange[];
+export declare function expertChanges(objects: Record<string, ioBroker.Object>, namespace: string): ExpertChange[];

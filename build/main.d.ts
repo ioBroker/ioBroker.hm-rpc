@@ -81,8 +81,8 @@ export declare class HomematicRpc extends Adapter {
      */
     private scheduleExpertFlags;
     /**
-     * Every state the type-detector does not use for a device gets `common.expert`, so admin shows it only in expert
-     * mode; a state it uses loses the flag (see lib/expertFlags.ts). Only states whose flag is wrong are written.
+     * The technical states get `common.expert`, so admin shows them only in expert mode; all other states lose the flag
+     * (see lib/expertFlags.ts). Only states whose flag is wrong are written.
      */
     private updateExpertFlags;
     private onReady;

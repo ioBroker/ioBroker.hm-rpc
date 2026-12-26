@@ -1,20 +1,55 @@
 /*
- * Decides which states get `common.expert`: every state the type-detector does not use for a device.
+ * Decides which states get `common.expert`, so admin shows them only in expert mode: a fixed list of technical
+ * states, and nothing else.
  *
- * The type-detector is what visualisations, ioBroker.devices, matter, the device manager and the like see of an
- * adapter. A state it does not take into any device (DUTY_CYCLE, CONFIG_PENDING, INSTALL_TEST, ...) is of interest
- * only to someone who knows HomeMatic in depth, so admin shows it only in expert mode.
- *
- * The detection runs per channel, but sees the whole device: the type-detector looks for indicators such as
- * UNREACH, LOWBAT or RSSI_DEVICE in the device of a detected channel, and in HomeMatic they are in channel 0.
+ * Version 4.3.3 did it the other way round and hid every state the type-detector does not use for a device. That took
+ * the main values of all devices the type-detector does not know (window handle, valve drive, smoke detector, weather
+ * station) away from the users, see #1602. A state that is not on the list stays visible.
  */
-import ChannelDetector, { Types } from '@iobroker/type-detector';
 
 /**
- * Detected types that do not count as a use. `info` takes every state no other type took: its main state has no
- * role filter, so with it counted no state would ever be "unused".
+ * The technical states, by the name of the data point: housekeeping of the radio protocol, and parameters that only
+ * have a meaning together with a command. Values, commands and faults of a device do not belong here, and neither do
+ * `UNREACH`, `LOWBAT` and `LOW_BAT`.
  */
-const NOT_A_USE: string[] = [Types.info, Types.unknown];
+const TECHNICAL_STATES = new Set([
+    // housekeeping of the device and of the radio protocol
+    'AES_KEY',
+    'CONFIG_PENDING',
+    'DEVICE_IN_BOOTLOADER',
+    'DUTYCYCLE',
+    'DUTY_CYCLE',
+    'ENTER_BOOTLOADER',
+    'FIRMWARE_UPDATE_STATE',
+    'INSTALL_MODE',
+    'INSTALL_TEST',
+    'RSSI_DEVICE',
+    'RSSI_PEER',
+    'STICKY_UNREACH',
+    'UPDATE_PENDING',
+    // internals of the actuator channels and the week program
+    'SECTION',
+    'WEEK_PROGRAM_CHANNEL_LOCKS',
+    'WEEK_PROGRAM_TARGET_CHANNEL_LOCK',
+    'WEEK_PROGRAM_TARGET_CHANNEL_LOCKS',
+    // parameters of a command
+    'COMBINED_PARAMETER',
+    'DURATION_UNIT',
+    'DURATION_VALUE',
+    'ON_TIME',
+    'RAMP_TIME',
+    'RAMP_TIME_UNIT',
+    'RAMP_TIME_VALUE',
+    'SUBMIT',
+]);
+
+/** The states of the instance itself, relative to its namespace */
+const INSTANCE_STATES = new Set(['updated', 'info.connection', 'info.pairing']);
+
+/** hm-rega creates `<name>_ALARM` for the service message of the data point `<name>` */
+const ALARM_SUFFIX = '_ALARM';
+/** HMIP reports with `<name>_STATUS` whether the value of the data point `<name>` is valid */
+const STATUS_SUFFIX = '_STATUS';
 
 /** The change of `common.expert` one state needs */
 export interface ExpertChange {
@@ -25,90 +60,52 @@ export interface ExpertChange {
 }
 
 /**
- * Splits the objects of an instance into the groups detected together: a device with its channels and states, the
- * `info` channel, or a single state at the top of the instance, like `updated`.
+ * Whether a state is of interest only to someone who knows HomeMatic in depth
+ *
+ * @param id full ID of the state
+ * @param objects all objects of the instance, keyed by their full ID
+ * @param namespace the namespace of the instance, e.g. `hm-rpc.0`
+ */
+export function isTechnicalState(id: string, objects: Record<string, ioBroker.Object>, namespace: string): boolean {
+    if (INSTANCE_STATES.has(id.substring(namespace.length + 1))) {
+        return true;
+    }
+
+    const name = id.substring(id.lastIndexOf('.') + 1);
+    if (TECHNICAL_STATES.has(name)) {
+        return true;
+    }
+    if (name.endsWith(ALARM_SUFFIX)) {
+        return TECHNICAL_STATES.has(name.slice(0, -ALARM_SUFFIX.length));
+    }
+    // only next to its value: SMOKE_DETECTOR_ALARM_STATUS is the main value of a smoke detector
+    return name.endsWith(STATUS_SUFFIX) && !!objects[id.slice(0, -STATUS_SUFFIX.length)];
+}
+
+/**
+ * The states of an instance whose `common.expert` has to be changed
+ *
+ * A technical state gets the flag, unless the user has set it to `false`. Every other state loses it, version 4.3.3
+ * has set it for a lot of them.
  *
  * @param objects all objects of the instance, keyed by their full ID
  * @param namespace the namespace of the instance, e.g. `hm-rpc.0`
- * @returns the objects of every group, keyed by the full ID of the group's top object
  */
-export function groupObjects(
-    objects: Record<string, ioBroker.Object>,
-    namespace: string,
-): Map<string, Record<string, ioBroker.Object>> {
-    const groups = new Map<string, Record<string, ioBroker.Object>>();
-    const prefix = `${namespace}.`;
-
-    for (const [id, obj] of Object.entries(objects)) {
-        if (!obj || !id.startsWith(prefix)) {
-            continue;
-        }
-        const top = `${prefix}${id.substring(prefix.length).split('.')[0]}`;
-        let group = groups.get(top);
-        if (!group) {
-            group = {};
-            groups.set(top, group);
-        }
-        group[id] = obj;
-    }
-
-    return groups;
-}
-
-/**
- * The IDs of the states the type-detector uses in the channels of one group
- *
- * @param objects the objects of the group (see {@link groupObjects}), keyed by their full ID
- */
-export function usedStateIds(objects: Record<string, ioBroker.Object>): Set<string> {
-    const keys = Object.keys(objects).sort();
-    // A detector caches its results per ID and the function enums of the first objects it saw, so it lives for
-    // one group only
-    const detector = new ChannelDetector();
-    const used = new Set<string>();
-
-    for (const id of keys) {
-        if (objects[id].type !== 'channel') {
-            continue;
-        }
-        const controls = detector.detect({
-            objects,
-            id,
-            _keysOptional: keys,
-            _keysOptionalSorted: true,
-            _usedIdsOptional: [],
-        });
-        for (const control of controls || []) {
-            if (NOT_A_USE.includes(control.type)) {
-                continue;
-            }
-            for (const state of control.states) {
-                if (state.id) {
-                    used.add(state.id);
-                }
-            }
-        }
-    }
-
-    return used;
-}
-
-/**
- * The states of one group whose `common.expert` does not match their use by the type-detector
- *
- * @param objects the objects of the group (see {@link groupObjects}), keyed by their full ID
- */
-export function expertChanges(objects: Record<string, ioBroker.Object>): ExpertChange[] {
-    const used = usedStateIds(objects);
+export function expertChanges(objects: Record<string, ioBroker.Object>, namespace: string): ExpertChange[] {
     const changes: ExpertChange[] = [];
 
     for (const [id, obj] of Object.entries(objects)) {
-        if (obj.type !== 'state') {
+        if (obj?.type !== 'state' || !id.startsWith(`${namespace}.`)) {
             continue;
         }
-        const expert = !used.has(id);
-        if (expert !== !!obj.common?.expert) {
-            changes.push({ id, expert });
+        // the type allows only `true`, but a user can enter `false` in the object editor
+        const current = obj.common?.expert as boolean | undefined;
+        if (isTechnicalState(id, objects, namespace)) {
+            if (!current && current !== false) {
+                changes.push({ id, expert: true });
+            }
+        } else if (current) {
+            changes.push({ id, expert: false });
         }
     }
 
