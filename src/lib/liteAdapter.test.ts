@@ -199,7 +199,7 @@ describe('hm-rpc in the openccu-lite mode', function () {
             expect(db.getObject(CH1)?.common.name).to.equal('Stehlampe Schalter');
             expect(db.getObject(`${CH1}.STATE`)?.common.name).to.equal('Stehlampe Schalter.STATE');
             expect(db.getObject(CH0)?.common.name).to.equal(`${DEVICE}:0`);
-            const room = db.getObject('enum.rooms.Ground floor_Living room')!;
+            const room = db.getObject('enum.rooms.Ground_floor_Living_room')!;
             expect(room.common.name).to.equal('Living room'); // the system language defaults to English
             expect(Object.values(room.common.members)).to.deep.equal([CH1]);
             expect(Object.values(db.getObject('enum.functions.Light')!.common.members)).to.deep.equal([CH1]);
@@ -281,12 +281,12 @@ describe('hm-rpc in the openccu-lite mode', function () {
                 'the datapoint names',
             );
             await waitFor(
-                () => db.getObject('enum.rooms.Ground floor_Living room') === undefined,
+                () => db.getObject('enum.rooms.Ground_floor_Living_room') === undefined,
                 3000,
                 'the old room gone',
             );
-            expect(Object.values(db.getObject('enum.rooms.Upper floor_Bad')!.common.members)).to.deep.equal([CH1]);
-            expect(db.getObject('enum.rooms.Upper floor_Bad')!.common.name).to.equal('Bad');
+            expect(Object.values(db.getObject('enum.rooms.Upper_floor_Bad')!.common.members)).to.deep.equal([CH1]);
+            expect(db.getObject('enum.rooms.Upper_floor_Bad')!.common.name).to.equal('Bad');
             expect(db.getObject('enum.functions.Light')).to.be.undefined;
         });
 
@@ -340,14 +340,14 @@ describe('hm-rpc in the openccu-lite mode', function () {
             // a created node is no change the copy applies in place: the client reads the snapshot again
             box.metaEvent({ revision: meta.revision, kind: 'node.created', enum: 'room', path: 'og/kind' });
             await waitFor(
-                () => db.getObject('enum.rooms.Upper floor_Kinderzimmer') !== undefined,
+                () => db.getObject('enum.rooms.Upper_floor_Kinderzimmer') !== undefined,
                 5000,
                 'the new room',
             );
-            expect(Object.values(db.getObject('enum.rooms.Upper floor_Kinderzimmer')!.common.members)).to.deep.equal([
+            expect(Object.values(db.getObject('enum.rooms.Upper_floor_Kinderzimmer')!.common.members)).to.deep.equal([
                 CH1,
             ]);
-            expect(db.getObject('enum.rooms.Upper floor_Kinderzimmer')!.common.name).to.equal('Kinderzimmer');
+            expect(db.getObject('enum.rooms.Upper_floor_Kinderzimmer')!.common.name).to.equal('Kinderzimmer');
         });
 
         it('removes stale objects with the snapshot, unless "Don\'t delete devices" is set', async () => {
@@ -559,7 +559,7 @@ describe('hm-rpc in the openccu-lite mode', function () {
             await start(liteConfig({ liteNames: false }));
             await new Promise(res => setTimeout(res, 500));
             expect(db.getObject(DEV)?.common.name).to.equal(DEVICE);
-            expect(db.getObject('enum.rooms.Ground floor_Living room')).to.be.undefined;
+            expect(db.getObject('enum.rooms.Ground_floor_Living_room')).to.be.undefined;
         });
 
         it('stops without an init call and closes the stream', async () => {

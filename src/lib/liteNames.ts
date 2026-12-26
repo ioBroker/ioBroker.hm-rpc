@@ -228,10 +228,11 @@ export class LiteNames {
 
         const wanted = new Map<string, WantedEnum>();
         for (const [byName, want] of wantedByName) {
-            const id =
-                !existing[byName] && want.builtin && isHmRegaEnumOf(existing[want.builtin.id], want.builtin.key)
-                    ? want.builtin.id
-                    : byName;
+            // Keep exact legacy IDs. For new enums, replace whitespace as ioBroker Admin does.
+            let id = existing[byName] ? byName : byName.replace(/\s/g, '_');
+            if (!existing[id] && want.builtin && isHmRegaEnumOf(existing[want.builtin.id], want.builtin.key)) {
+                id = want.builtin.id;
+            }
             const same = wanted.get(id);
             if (same) {
                 want.members.forEach(m => same.members.add(m));
@@ -267,14 +268,10 @@ export class LiteNames {
                 );
             }
             const membersChanged = JSON.stringify(ours) !== JSON.stringify(wantedOurs);
-            const nameChanged = want !== undefined && mark !== undefined && !adopted && obj.common.name !== want.name;
             const adopt = want !== undefined && mark === undefined;
-            if (membersChanged || nameChanged || adopt) {
+            if (membersChanged || adopt) {
                 const next = structuredClone(obj) as ioBroker.EnumObject;
                 next.common.members = [...foreign, ...wantedOurs];
-                if (nameChanged) {
-                    next.common.name = want.name;
-                }
                 if (adopt) {
                     const native: EnumNative = { hmRpc: { path: want.path, adopted: true } };
                     next.native = { ...next.native, ...native };

@@ -260,17 +260,39 @@ describe('LiteNames', () => {
         });
         await names.apply();
         expect(db.getObject('enum.rooms.EG_Wohnzimmer')).to.be.undefined;
-        expect(db.getObject('enum.rooms.EG_Living room')!.common.name).to.equal('Living room');
-        expect(membersIn(db, 'enum.rooms.EG_Living room')).to.deep.equal([CH1]);
+        expect(db.getObject('enum.rooms.EG_Living_room')!.common.name).to.equal('Living room');
+        expect(membersIn(db, 'enum.rooms.EG_Living_room')).to.deep.equal([CH1]);
     });
 
-    it('renames an enum of its own when the name changes and the id does not', async () => {
+    it('keeps the initial title when the source name changes but the id stays the same', async () => {
         meta.nodes.set(`${IFACE}.${DEVICE}:1`, { rooms: [{ path: 'room/eg-1', name: 'EG.1' }], functions: [] });
         await names.apply();
         expect(db.getObject('enum.rooms.EG_1')!.common.name).to.equal('EG.1');
         meta.nodes.set(`${IFACE}.${DEVICE}:1`, { rooms: [{ path: 'room/eg-1', name: 'EG_1' }], functions: [] });
         await names.apply();
-        expect(db.getObject('enum.rooms.EG_1')!.common.name).to.equal('EG_1');
+        expect(db.getObject('enum.rooms.EG_1')!.common.name).to.equal('EG.1');
+    });
+
+    it('keeps edited titles after restart while updating only this instance’s members', async () => {
+        meta.nodes.set(`${IFACE}.${DEVICE}:1`, {
+            rooms: [{ path: 'room/living-room', name: 'living-room' }],
+            functions: [{ path: 'function/task-light', name: 'Task light' }],
+        });
+        await names.apply();
+        const room = db.getObject('enum.rooms.living-room')!;
+        room.common.name = 'Living Room';
+        room.common.members = ['hue.0.light1', `${NS}.OLD.1`];
+        db.publishObject(room);
+        const light = db.getObject('enum.functions.Task_light')!;
+        light.common.name = { en: 'Desk', de: 'Schreibtisch' };
+        db.publishObject(light);
+
+        names.stop();
+        names = new LiteNames(adapter, meta, IFACE, 'de');
+        await names.apply();
+        expect(db.getObject(room._id)!.common.name).to.equal('Living Room');
+        expect(membersIn(db, room._id)).to.deep.equal(['hue.0.light1', CH1]);
+        expect(db.getObject(light._id)!.common.name).to.deep.equal({ en: 'Desk', de: 'Schreibtisch' });
     });
 
     it('carries on the enum hm-rega made of a CCU room: same id, its name, icon and other members kept', async () => {
