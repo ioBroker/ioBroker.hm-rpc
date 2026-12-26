@@ -1,4 +1,7 @@
 # Older changes
+## 4.2.4 (2026-10-22)
+* (@GermanBluefox) Do not re-register every 5 minutes if events with an outdated interface id keep arriving (#1542)
+
 ## 4.2.3 (2026-10-19)
 * (@GermanBluefox) After an unclean stop, the CCU kept sending the events with the old interface ID and they were discarded silently. The adapter now removes an old registration before it registers, and registers again with a warning if events with an old ID of this instance arrive (#1542)
 

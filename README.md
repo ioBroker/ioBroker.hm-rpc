@@ -407,7 +407,7 @@ npm run update-images
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 4.3.4 (2026-12-26)
 - (@GermanBluefox) Only a fixed list of technical states (e.g. `DUTY_CYCLE`, `CONFIG_PENDING`, `RSSI_DEVICE`, `ON_TIME`) is shown in expert mode only. Version 4.3.3 also hid main values like `VALVE_STATE` of HM-CC-VD, `STATE` of HM-Sec-RHS or the alarm of HmIP-SWSD: they are made visible again at start (#1602)
 - (@GermanBluefox) `common.expert: false` set by the user is respected: the state stays visible
 - (@agross) openccu-lite: the name of a room or function is set only when its enum is created, a name changed in ioBroker is kept. New enums get `_` instead of spaces in the id (`enum.rooms.Living_Room`), existing ids with spaces are still used (#1578)
@@ -430,9 +430,6 @@ npm run update-images
 - (copilot) Adapter requires node.js >= 22.19.0 now
 - (@hobbyquaker) New daemon `openccu-lite`: connects an interface of an [openccu-lite](https://openccu-lite.de) system through its lite-rpc (requests with a token, events as a stream - no callback server). The pairing runs from the instance settings: press "Pair", approve the six-digit code on the Status page of the system, the token and the certificate fingerprint are stored by themselves. The names of the devices, channels and states, the rooms and functions come from the system's metadata and follow its changes live
 - (@gcaruso73) New option "Suppress interim levels of moving channels": the LEVEL of the acknowledgement of a dimmer or blind (`WORKING = true` / `PROCESS = NOT_STABLE`) is not written, so the state no longer jumps to the start value of the ramp before the final value arrives
-
-### 4.2.4 (2026-10-22)
-* (@GermanBluefox) Do not re-register every 5 minutes if events with an outdated interface id keep arriving (#1542)
 
 ### Older changelog
 [here](OLD_CHANGELOG.md)
