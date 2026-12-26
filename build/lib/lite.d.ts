@@ -119,6 +119,7 @@ export declare function enumIdPart(name: string): string;
 /**
  * The id of the ioBroker enum for a node of the system's taxonomy, as ioBroker.hm-rega names the enum of a CCU
  * room: `enum.rooms.<name>` (`Living Room` → `enum.rooms.Living Room`), so the enums hm-rega made are carried on.
+ * When there is no enum with this id, LiteNames creates one with `_` for the whitespace (`enum.rooms.Living_Room`).
  * A room tree is flattened: a nested node is named by the names along its path (`EG` / `Bad` → `enum.rooms.EG_Bad`),
  * so two rooms `Bad` on two floors stay apart. Undefined for an enum of the system ioBroker has no counterpart for.
  *

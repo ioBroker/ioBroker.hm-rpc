@@ -139,12 +139,13 @@ class LiteNames {
     /**
      * Brings the rooms and functions in line, as ioBroker.hm-rega does with the CCU's rooms: an enum of the id
      * wanted is carried on, whoever made it (its name, icon and the members of others stay; it is marked as
-     * managed from then on). For one of the CCU's own rooms the import named in German, hm-rega's enum of the
-     * key is taken when there is none of the name (`Wohnzimmer` → `enum.rooms.LivingRoom`). Only the members of
-     * this instance are managed (another instance on the same system, or the user, may have added others), and
-     * only in the enums this adapter manages: an enum it does not want and never managed - one made by hand, or
-     * one hm-rega made for a room the system does not have - is not touched. An enum this adapter created goes
-     * when it has no members left; one that stays because another adapter has members in it is named in the log,
+     * managed from then on). A new enum gets `_` for the whitespace in its id, as admin does it; its name is set only
+     * when it is created, so the user can change it. For one of the CCU's own rooms the import named in German,
+     * hm-rega's enum of the key is taken when there is none of the name (`Wohnzimmer` → `enum.rooms.LivingRoom`). Only
+     * the members of this instance are managed (another instance on the same system, or the user, may have added
+     * others), and only in the enums this adapter manages: an enum it does not want and never managed - one made by
+     * hand, or one hm-rega made for a room the system does not have - is not touched. An enum this adapter created
+     * goes when it has no members left; one that stays because another adapter has members in it is named in the log,
      * once. An enum is always written whole: `extendObject` merges arrays index-wise, so
      * a shorter member list would leave the old entries behind.
      *

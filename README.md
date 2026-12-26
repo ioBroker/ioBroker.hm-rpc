@@ -410,6 +410,7 @@ npm run update-images
 ### **WORK IN PROGRESS**
 - (@GermanBluefox) Only a fixed list of technical states (e.g. `DUTY_CYCLE`, `CONFIG_PENDING`, `RSSI_DEVICE`, `ON_TIME`) is shown in expert mode only. Version 4.3.3 also hid main values like `VALVE_STATE` of HM-CC-VD, `STATE` of HM-Sec-RHS or the alarm of HmIP-SWSD: they are made visible again at start (#1602)
 - (@GermanBluefox) `common.expert: false` set by the user is respected: the state stays visible
+- (@agross) openccu-lite: the name of a room or function is set only when its enum is created, a name changed in ioBroker is kept. New enums get `_` instead of spaces in the id (`enum.rooms.Living_Room`), existing ids with spaces are still used (#1578)
 - (@GermanBluefox) Updated packages
 
 ### 4.3.3 (2026-12-03)
