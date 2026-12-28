@@ -140,6 +140,17 @@
       "openccu-lite"
     ],
     "type": "iot-systems",
+    "redundancy": {
+      "supportedModes": [
+        "cold",
+        "warm"
+      ],
+      "mode": "warm",
+      "hostSpecific": [
+        "adapterAddress",
+        "callbackAddress"
+      ]
+    },
     "connectionType": "local",
     "dataSource": "push",
     "stopTimeout": 1000,

@@ -407,6 +407,9 @@ npm run update-images
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) Redundant pair of js-controller: supports the mode `warm`. The instance already runs on the second host and takes over within a few seconds, only the master registers itself at the CCU. The address of the adapter in the settings must be the shared address of the pair
+
 ### 4.3.4 (2026-12-26)
 - (@GermanBluefox) Only a fixed list of technical states (e.g. `DUTY_CYCLE`, `CONFIG_PENDING`, `RSSI_DEVICE`, `ON_TIME`) is shown in expert mode only. Version 4.3.3 also hid main values like `VALVE_STATE` of HM-CC-VD, `STATE` of HM-Sec-RHS or the alarm of HmIP-SWSD: they are made visible again at start (#1602)
 - (@GermanBluefox) `common.expert: false` set by the user is respected: the state stays visible

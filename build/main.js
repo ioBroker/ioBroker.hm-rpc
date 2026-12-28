@@ -300,7 +300,20 @@ class HomematicRpc extends adapter_core_1.Adapter {
             this.scheduleExpertFlags();
         }
     }
+    /**
+     * On the slave of a redundant pair everything is loaded, but only the master registers itself at the CCU and
+     * receives its events. Without a pair there is nothing to wait for
+     */
+    async waitUntilActive() {
+        const { redundancy } = this;
+        if (redundancy?.role === 'slave' && this.config.daemon !== 'openccu-lite') {
+            // @ts-expect-error no types
+            await Promise.all([import('binrpc'), import('homematic-xmlrpc')]);
+        }
+        await redundancy?.whenActive?.();
+    }
     async onReady() {
+        await this.waitUntilActive();
         this.deviceManagement = new deviceManager_1.dmHmRpc(this);
         if (this.config.suppressTransitionalLevel) {
             this.transitionFilter = new transitionFilter_1.TransitionFilter({

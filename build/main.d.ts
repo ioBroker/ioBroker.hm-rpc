@@ -85,6 +85,11 @@ export declare class HomematicRpc extends Adapter {
      * (see lib/expertFlags.ts). Only states whose flag is wrong are written.
      */
     private updateExpertFlags;
+    /**
+     * On the slave of a redundant pair everything is loaded, but only the master registers itself at the CCU and
+     * receives its events. Without a pair there is nothing to wait for
+     */
+    private waitUntilActive;
     private onReady;
     /**
      * Connects to the openccu-lite system: the requests through lite-rpc, the events from its stream, no callback
