@@ -227,6 +227,7 @@ Select the daemon **openccu-lite** and enter the address of the system in "HomeM
 The devices are synchronized at every start of the instance (the system sends its device list with the stream), so
 "Synchronize objects (once)" is not needed on openccu-lite. "Don't delete devices" works as with a CCU. The values the
 system holds are written into the states when the instance connects, so the states are current before the first event.
+Button presses (`PRESS_SHORT`, `PRESS_LONG`, …) are excluded: they are events and are written only when they happen.
 The settings "Adapter Address", "Adapter Port", "Protocol", "Adapter Callback Address", "Check communication interval",
 "Reconnect interval", "Username" and "Password" do not apply and are hidden.
 
@@ -407,6 +408,9 @@ npm run update-images
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) openccu-lite: cached button presses are no longer written as new events at start and after a resync (#1606)
+
 ### 4.3.4 (2026-12-26)
 - (@GermanBluefox) Only a fixed list of technical states (e.g. `DUTY_CYCLE`, `CONFIG_PENDING`, `RSSI_DEVICE`, `ON_TIME`) is shown in expert mode only. Version 4.3.3 also hid main values like `VALVE_STATE` of HM-CC-VD, `STATE` of HM-Sec-RHS or the alarm of HmIP-SWSD: they are made visible again at start (#1602)
 - (@GermanBluefox) `common.expert: false` set by the user is respected: the state stays visible

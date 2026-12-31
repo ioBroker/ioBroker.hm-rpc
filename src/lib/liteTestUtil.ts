@@ -48,11 +48,14 @@ export const DESCRIPTIONS: FakeBoxOptions['descriptions'] = {
     },
     [`${IFACE}.${DEVICE}:1`]: {
         STATE: { TYPE: 'BOOL', OPERATIONS: 7 },
+        // a button press, an event only; LEVEL stays the last one, the tests wait for its object
+        PRESS_SHORT: { TYPE: 'ACTION', OPERATIONS: 4 },
         LEVEL: { TYPE: 'FLOAT', OPERATIONS: 7 },
     },
 };
 
 export const VALUES: FakeBoxOptions['values'] = {
+    [`${IFACE}.${DEVICE}:1.PRESS_SHORT`]: { value: true, confirmed: true },
     [`${IFACE}.${DEVICE}:1.STATE`]: { value: true, confirmed: true },
     [`${IFACE}.${DEVICE}:0.UNREACH`]: { value: false, confirmed: true },
     [`${IFACE}.${DEVICE}:0.LOW_BAT`]: { value: false, confirmed: false },
