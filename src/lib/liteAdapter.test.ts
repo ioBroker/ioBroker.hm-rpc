@@ -498,6 +498,48 @@ describe('hm-rpc in the openccu-lite mode', function () {
             box.bootId = 'boot2';
             box.dropStreams();
             await waitFor(() => db.getState(`${CH1}.STATE`)?.val === false, 8000, 'the resync');
+            // the cached button press is not repeated (#1606)
+            expect(db.getState(`${CH1}.PRESS_SHORT`)).to.be.undefined;
+        });
+
+        it('does not write a cached button press at the start, with new and with existing objects', async () => {
+            box = await startFakeBox();
+            await start(liteConfig());
+            await created();
+            await waitFor(() => db.getState(`${CH1}.STATE`)?.val === true, 3000, 'the seeded values');
+            expect(db.getObject(`${CH1}.PRESS_SHORT`)?.native.TYPE).to.equal('ACTION');
+            expect(db.getState(`${CH1}.PRESS_SHORT`)).to.be.undefined;
+            await new Promise<void>(res => void adapter!.unloadHandler(res));
+            adapter = undefined;
+
+            // the second start of the instance: the type comes from the object in the database
+            box.opts.values![`${IFACE}.${DEVICE}:1.STATE`] = { value: false, confirmed: true };
+            await start(liteConfig());
+            await waitFor(() => db.getState(`${CH1}.STATE`)?.val === false, 5000, 'the values seeded again');
+            expect(db.getState(`${CH1}.PRESS_SHORT`)).to.be.undefined;
+        });
+
+        it('writes every live button press, also with the same value', async () => {
+            box = await startFakeBox();
+            await start(liteConfig());
+            await created();
+            const writes: unknown[] = [];
+            const a = adapter as any;
+            const setState = a.setStateAsync.bind(a);
+            a.setStateAsync = (id: string, state: ioBroker.SettableState) => {
+                if (id.endsWith('.PRESS_SHORT')) {
+                    writes.push(state);
+                }
+                return setState(id, state);
+            };
+            box.event(IFACE, `${DEVICE}:1`, 'PRESS_SHORT', true);
+            box.event(IFACE, `${DEVICE}:1`, 'PRESS_SHORT', true);
+            await waitFor(() => writes.length >= 2, 3000, 'both presses');
+            expect(writes).to.deep.equal([
+                { val: true, ack: true },
+                { val: true, ack: true },
+            ]);
+            expect(db.getState(`${CH1}.PRESS_SHORT`)?.val).to.equal(true);
         });
 
         it('deletes and adds devices as the system reports them', async () => {
