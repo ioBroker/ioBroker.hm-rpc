@@ -440,7 +440,7 @@ npm run update-images
 
 The MIT License (MIT)
 
-Copyright (c) 2014-2026 bluefox <dogafox@gmail.com>  
+Copyright (c) 2014-2027 bluefox <dogafox@gmail.com>  
 Copyright (c) 2014 hobbyquaker <hq@ccu.io>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
