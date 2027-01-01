@@ -227,6 +227,7 @@ Select the daemon **openccu-lite** and enter the address of the system in "HomeM
 The devices are synchronized at every start of the instance (the system sends its device list with the stream), so
 "Synchronize objects (once)" is not needed on openccu-lite. "Don't delete devices" works as with a CCU. The values the
 system holds are written into the states when the instance connects, so the states are current before the first event.
+Button presses (`PRESS_SHORT`, `PRESS_LONG`, …) are excluded: they are events and are written only when they happen.
 The settings "Adapter Address", "Adapter Port", "Protocol", "Adapter Callback Address", "Check communication interval",
 "Reconnect interval", "Username" and "Password" do not apply and are hidden.
 
@@ -410,6 +411,9 @@ npm run update-images
 ### **WORK IN PROGRESS**
 - (@GermanBluefox) Redundant pair of js-controller: supports the mode `warm`. The instance already runs on the second host and takes over within a few seconds, only the master registers itself at the CCU. The address of the adapter in the settings must be the shared address of the pair
 
+### 4.3.5 (2026-12-31)
+- (@GermanBluefox) openccu-lite: cached button presses are no longer written as new events at start and after a resync (#1606)
+
 ### 4.3.4 (2026-12-26)
 - (@GermanBluefox) Only a fixed list of technical states (e.g. `DUTY_CYCLE`, `CONFIG_PENDING`, `RSSI_DEVICE`, `ON_TIME`) is shown in expert mode only. Version 4.3.3 also hid main values like `VALVE_STATE` of HM-CC-VD, `STATE` of HM-Sec-RHS or the alarm of HmIP-SWSD: they are made visible again at start (#1602)
 - (@GermanBluefox) `common.expert: false` set by the user is respected: the state stays visible
@@ -428,11 +432,6 @@ npm run update-images
 
 ### 4.3.1 (2026-11-21)
 - (@hobbyquaker) openccu-lite: a device paired later no longer deletes the objects of the other devices of the instance; objects of devices removed on the system are cleaned up when the instance connects, without leaving broken objects behind ("obj.type has to exist")
-
-### 4.3.0 (2026-11-18)
-- (copilot) Adapter requires node.js >= 22.19.0 now
-- (@hobbyquaker) New daemon `openccu-lite`: connects an interface of an [openccu-lite](https://openccu-lite.de) system through its lite-rpc (requests with a token, events as a stream - no callback server). The pairing runs from the instance settings: press "Pair", approve the six-digit code on the Status page of the system, the token and the certificate fingerprint are stored by themselves. The names of the devices, channels and states, the rooms and functions come from the system's metadata and follow its changes live
-- (@gcaruso73) New option "Suppress interim levels of moving channels": the LEVEL of the acknowledgement of a dimmer or blind (`WORKING = true` / `PROCESS = NOT_STABLE`) is not written, so the state no longer jumps to the start value of the ramp before the final value arrives
 
 ### Older changelog
 [here](OLD_CHANGELOG.md)

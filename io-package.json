@@ -14,8 +14,21 @@
       "uk": "Підключає HomeMatic інтерфейси (BidCos-сервіси, Homegear і CUxD) через XML-RPC або BIN-RPC, а також системи openccu-lite через lite-rpc, до ioBroker",
       "zh-cn": "通过 XML-RPC 或 BIN-RPC 将 HomeMatic 接口进程（BidCos-Services、Homegear 和 CUxD），以及通过 lite-rpc 将 openccu-lite 系统连接到 ioBroker"
     },
-    "version": "4.3.4",
+    "version": "4.3.5",
     "news": {
+      "4.3.5": {
+        "en": "openccu-lite: cached button presses are no longer written as new events at start and after a resync (#1606)",
+        "de": "openccu-lite: Tastendrucke gelten nicht mehr als neue Ereignisse am Start und nach Resync (#1606)",
+        "ru": "openccu-lite: кэшированные нажатия кнопок больше не записываются как новые события при запуске и после повторной синхронизации (#1606)",
+        "pt": "openccu-lite: botões em cache não são mais gravados como novos eventos no início e após a resync (#1606)",
+        "nl": "openccu-lite: het indrukken van knoppen in de cache wordt niet langer als nieuwe gebeurtenissen geschreven bij het starten en na een hersynchronisatie (#1606)",
+        "fr": "openccu-lite : les pressions en cache ne sont plus enregistrées au début et après une resynchronisation (#1606)",
+        "it": "openccu-lite: i tasti in cache non sono più scritti come nuovi eventi all'inizio e dopo la risincronizzazione (#1606)",
+        "es": "openccu-lite: Los botones en caché ya no se escriben como nuevos eventos al inicio y tras una resincronización (#1606)",
+        "pl": "openccu-lite: naciśnięcia przycisków w pamięci podręcznej nie są już zapisywane jako nowe zdarzenia na początku i po ponownej synchronizacji (#1606)",
+        "uk": "openccu-lite: натискання кешованих кнопок більше не записуються як нові події на початку та після повторної синхронізації (#1606)",
+        "zh-cn": "openccu-lite：缓存的按下按钮在开始时和重新同步之后不再作为新事件写入 (#1606)"
+      },
       "4.3.4": {
         "en": "Only technical states such as `DUTY_CYCLE`, `CONFIG_PENDING` or `RSSI_DEVICE` are limited to expert mode. Main values that 4.3.3 hid (e.g. window handle, valve drive, smoke detector) are visible again after the start\n`common.expert: false` set by the user is respected\nopenccu-lite: names of rooms and functions changed in ioBroker are kept, new enums get `_` instead of spaces in the ID\nUpdated packages",
         "de": "Nur noch technische Datenpunkte wie `DUTY_CYCLE`, `CONFIG_PENDING` oder `RSSI_DEVICE` sind auf den Expertenmodus beschränkt. Hauptwerte, die 4.3.3 ausgeblendet hatte (z. B. Fenstergriff, Stellantrieb, Rauchmelder), sind nach dem Start wieder sichtbar\nEin vom Benutzer gesetztes `common.expert: false` wird respektiert\nopenccu-lite: In ioBroker geänderte Namen von Räumen und Funktionen bleiben erhalten, neue Aufzählungen bekommen `_` statt Leerzeichen in der ID\nPakete aktualisiert",
@@ -93,19 +106,6 @@
         "pl": "Nie rejestruj się ponownie co 5 minut, jeśli zdarzenia z nieaktualnym identyfikatorem interfejsu nadal pojawiają się (#1542)",
         "uk": "Не повторно реєструйтеся кожні 5 хвилин, якщо події із застарілим ідентифікатором інтерфейсу продовжують надходити (#1542)",
         "zh-cn": "如果接口 ID 过期的事件不断到达，请不要每 5 分钟重新注册一次 (#1542)"
-      },
-      "4.2.3": {
-        "en": "After an unclean stop, the CCU kept sending the events with the old interface ID and they were discarded silently. The adapter now removes an old registration before it registers, and registers again with a warning if events with an old ID of this instance arrive (#1542)",
-        "de": "Nach einem unsauberen Stopp sendete die CCU die Events mit der alten Interface-ID und verwarf sie. Der Adapter entfernt vor der Registrierung eine alte Registrierung und warnt erneut, wenn Ereignisse mit einer alten ID eintreffen (#1542)",
-        "ru": "После нечистой остановки CCU продолжал отправлять события со старым идентификатором интерфейса, и они автоматически удалялись. Теперь адаптер удаляет старую регистрацию перед регистрацией и снова регистрируется с предупреждением в случае появления событий со старым идентификатором этого экземпляра (#1542)",
-        "pt": "Após uma parada, a CCU continuou enviando os eventos com o ID de interface antigo e eles foram descartados. Agora, o adaptador remove um registro antigo e o registra novamente com um aviso se eventos com um ID antigo da instância chegarem (#1542)",
-        "nl": "Na een onreine stop bleef de CCU de gebeurtenissen met de oude interface-ID sturen en ze werden stilletjes weggegooid. De adapter verwijdert nu een oude registratie voordat deze wordt geregistreerd, en registreert zich opnieuw met een waarschuwing als zich gebeurtenissen met een oude ID van dit exemplaar voordoen (#1542)",
-        "fr": "Après un arrêt impur, la CCU a continué à envoyer les événements avec l'ancien ID d'interface et ils ont été ignorés. L'adaptateur supprime un ancien enregistrement avant qu'il ne soit enregistré, et le réenregistre avec un avertissement si un ancien identifiant arrive (#1542)",
-        "it": "Dopo una sosta sporca, la CCU ha continuato a inviare gli eventi con il vecchio ID interfaccia. L'adattatore ora rimuove una vecchia registrazione e la registra di nuovo con un avviso se arrivano eventi con un vecchio ID (#1542)",
-        "es": "Tras una parada sucia, la CCU seguía enviando los eventos con el antiguo ID de interfaz y los descartaba sin hacer ruido. El adaptador ahora elimina un registro antiguo antes de registrarlo y lo vuelve a registrar con un aviso si llegan eventos con un ID antiguo de esta instancia (#1542)",
-        "pl": "Po nieczystym zatrzymaniu, CCU nadal wysyłało zdarzenia ze starym identyfikatorem interfejsu i zostały one po cichu odrzucone. Adapter usuwa teraz starą rejestrację przed zarejestrowaniem się i rejestruje ponownie z ostrzeżeniem, jeśli zdarzenia ze starym identyfikatorem tej instancji pojawią się (#1542)",
-        "uk": "Після нечистої зупинки CCU продовжував надсилати події зі старим ідентифікатором інтерфейсу, і вони були відкинуті мовчки. Тепер адаптер видаляє стару реєстрацію перед реєстрацією та знову реєструється з попередженням, якщо надходять події зі старим ідентифікатором цього екземпляра (#1542)",
-        "zh-cn": "在不干净的停止之后，CCU 继续使用旧接口 ID 发送事件，这些事件被静默丢弃。现在，适配器在注册之前会删除旧的注册表，如果带有该实例的旧 ID 的事件到达，则会再次注册并发出警告 (#1542)"
       }
     },
     "authors": [

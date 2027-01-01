@@ -603,7 +603,7 @@ class HomematicRpc extends adapter_core_1.Adapter {
      * Writes the values the system's state store holds into the states, through the event path: at connect, for
      * the devices just created and after a resync, so a restart of ioBroker shows the current values before the
      * first event comes. Only values a device has confirmed since the system started; datapoints without an object
-     * are discarded as any event of an unknown device
+     * are discarded as any event of an unknown device, and button presses (TYPE `ACTION`) are not repeated
      *
      * @param devices only the datapoints of these devices (addresses), else every known one
      */
@@ -626,6 +626,10 @@ class HomematicRpc extends adapter_core_1.Adapter {
                 continue;
             }
             const id = `${this.namespace}.${address.replace(':', '.').replace(tools.FORBIDDEN_CHARS, '_')}.${key}`;
+            if (this.dpTypes[id]?.TYPE === 'ACTION') {
+                // an event (e.g. PRESS_SHORT), not a state: replaying it would trigger automations (#1606)
+                continue;
+            }
             if (this.dpTypes[id]) {
                 this.methods.event(null, [this.namespace, address, key, value.value]);
                 seeded++;

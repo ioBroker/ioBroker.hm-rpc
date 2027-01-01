@@ -123,7 +123,7 @@ export declare class HomematicRpc extends Adapter {
      * Writes the values the system's state store holds into the states, through the event path: at connect, for
      * the devices just created and after a resync, so a restart of ioBroker shows the current values before the
      * first event comes. Only values a device has confirmed since the system started; datapoints without an object
-     * are discarded as any event of an unknown device
+     * are discarded as any event of an unknown device, and button presses (TYPE `ACTION`) are not repeated
      *
      * @param devices only the datapoints of these devices (addresses), else every known one
      */
