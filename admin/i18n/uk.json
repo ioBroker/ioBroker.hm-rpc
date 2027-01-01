@@ -15,7 +15,7 @@
     "HomeMatic Port": "Порт HomeMatic",
     "Homematic RPC adapter settings": "Налаштування адаптера Homematic RPC",
     "Interface": "Інтерфейс",
-    "Listen on all IPs": "Прослуховування на всіх IP",
+    "Listen on all IPs": "Прослуховувати всі IP",
     "Main settings": "Основні налаштування",
     "Ok": "В порядку",
     "Pair": "Спарувати",
@@ -34,6 +34,6 @@
     "Use https": "Використовуйте https",
     "Username": "Ім'я користувача",
     "in seconds": "за секунди",
-    "Suppress interim levels of moving channels": "Suppress interim levels of moving channels",
-    "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level": "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level"
+    "Suppress interim levels of moving channels": "Пригнічувати проміжні рівні каналів у русі",
+    "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level": "Значення LEVEL, отримані з WORKING=true або PROCESS=NOT_STABLE, не записуються, лише кінцеве значення"
 }

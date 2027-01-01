@@ -15,7 +15,10 @@ tests.integration(path.join(__dirname, '..'), {
             });
 
             // eslint-disable-next-line no-undef
-            it('Should work', async () => {
+            it('Should work', async function () {
+                // the start of the adapter alone can take longer than the default 2 seconds of mocha
+                this.timeout(60_000);
+
                 // Start the adapter and wait until it has started
                 await harness.startAdapterAndWait();
                 return new Promise(resolve => {

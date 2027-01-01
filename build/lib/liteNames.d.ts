@@ -8,7 +8,7 @@ import { type EnumMembership } from './lite';
 export interface NamesAdapter {
     namespace: string;
     log: Pick<Console, 'debug' | 'info' | 'warn' | 'error'>;
-    getForeignObjectsAsync(pattern: string, type: ioBroker.ObjectType): Promise<Record<string, ioBroker.Object>>;
+    getForeignObjectsAsync<T extends ioBroker.ObjectType>(pattern: string, type: T): ioBroker.GetObjectsPromiseTyped<T>;
     extendForeignObjectAsync(id: string, part: ioBroker.PartialObject): Promise<unknown>;
     setForeignObjectAsync(id: string, obj: ioBroker.SettableObject): Promise<unknown>;
     delForeignObjectAsync(id: string): Promise<void>;

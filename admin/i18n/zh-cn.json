@@ -34,6 +34,6 @@
     "Use https": "使用https",
     "Username": "用户名",
     "in seconds": "很快",
-    "Suppress interim levels of moving channels": "Suppress interim levels of moving channels",
-    "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level": "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level"
+    "Suppress interim levels of moving channels": "抑制移动中通道的中间级别",
+    "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level": "WORKING=true 或 PROCESS=NOT_STABLE 时报告的 LEVEL 值不会写入，只写入最终值"
 }
