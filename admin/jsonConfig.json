@@ -186,13 +186,22 @@
                     "type": "header",
                     "text": "Pairing with the system",
                     "size": 3,
-                    "hidden": "data.daemon !== 'openccu-lite'"
+                    "hidden": "data.daemon !== 'openccu-lite'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
                 "_litePairingHelp": {
                     "type": "staticText",
                     "text": "Enter the address of the system above and press \"Pair\": a six-digit code appears below. Approve the request on the Status page of the system (as one of its administrators) - the code there must match. The token and the certificate of the system are stored in this configuration by themselves; save it afterwards. The instance must be running.",
                     "hidden": "data.daemon !== 'openccu-lite'",
-                    "xs": 12
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
                 "_liteAlive": {
                     "newLine": true,
@@ -271,7 +280,11 @@
                     "control": "html",
                     "narrow": true,
                     "hidden": "data.daemon !== 'openccu-lite'",
-                    "xs": 12
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
                 "liteToken": {
                     "newLine": true,
@@ -409,7 +422,10 @@
                         "width": "100%",
                         "height": "100%",
                         "overflow": "hidden"
-                    }
+                    },
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             },
             "style": {

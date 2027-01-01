@@ -34,6 +34,6 @@
     "Use https": "użyj https",
     "Username": "Nazwa Użytkownika",
     "in seconds": "w sekundy",
-    "Suppress interim levels of moving channels": "Suppress interim levels of moving channels",
-    "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level": "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level"
+    "Suppress interim levels of moving channels": "Pomijaj pośrednie poziomy kanałów w ruchu",
+    "LEVEL values reported with WORKING=true or PROCESS=NOT_STABLE are not written, only the final level": "Wartości LEVEL zgłoszone z WORKING=true lub PROCESS=NOT_STABLE nie są zapisywane, tylko wartość końcowa"
 }
