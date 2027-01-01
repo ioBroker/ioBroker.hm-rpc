@@ -10,7 +10,7 @@ import { datapointName, enumsOfNodes, isHmRegaEnumOf, refOfAddress, type EnumMem
 export interface NamesAdapter {
     namespace: string;
     log: Pick<Console, 'debug' | 'info' | 'warn' | 'error'>;
-    getForeignObjectsAsync(pattern: string, type: ioBroker.ObjectType): Promise<Record<string, ioBroker.Object>>;
+    getForeignObjectsAsync<T extends ioBroker.ObjectType>(pattern: string, type: T): ioBroker.GetObjectsPromiseTyped<T>;
     extendForeignObjectAsync(id: string, part: ioBroker.PartialObject): Promise<unknown>;
     setForeignObjectAsync(id: string, obj: ioBroker.SettableObject): Promise<unknown>;
     delForeignObjectAsync(id: string): Promise<void>;
@@ -271,7 +271,7 @@ export class LiteNames {
             const membersChanged = JSON.stringify(ours) !== JSON.stringify(wantedOurs);
             const adopt = want !== undefined && mark === undefined;
             if (membersChanged || adopt) {
-                const next = structuredClone(obj) as ioBroker.EnumObject;
+                const next = structuredClone(obj);
                 next.common.members = [...foreign, ...wantedOurs];
                 if (adopt) {
                     const native: EnumNative = { hmRpc: { path: want.path, adopted: true } };
