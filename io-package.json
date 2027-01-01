@@ -14,8 +14,21 @@
       "uk": "Підключає HomeMatic інтерфейси (BidCos-сервіси, Homegear і CUxD) через XML-RPC або BIN-RPC, а також системи openccu-lite через lite-rpc, до ioBroker",
       "zh-cn": "通过 XML-RPC 或 BIN-RPC 将 HomeMatic 接口进程（BidCos-Services、Homegear 和 CUxD），以及通过 lite-rpc 将 openccu-lite 系统连接到 ioBroker"
     },
-    "version": "4.3.5",
+    "version": "4.4.0",
     "news": {
+      "4.4.0": {
+        "en": "Redundant pair of js-controller: supports the mode `warm`\nThe option to suppress interim levels is translated into all languages\nThe settings for openccu-lite use the full width on all screen sizes\nAdapter requires node.js >= 22.22.2 now\nUpdated packages (`@iobroker/adapter-core` 4.0)",
+        "de": "Redundantes Paar von js-controllern: unterstützt den Modus `warm`\nDie Option zum Unterdrücken der Zwischenwerte ist in alle Sprachen übersetzt\nDie Einstellungen für openccu-lite nutzen auf allen Bildschirmgrößen die volle Breite\nDer Adapter benötigt jetzt node.js >= 22.22.2\nPakete aktualisiert (`@iobroker/adapter-core` 4.0)",
+        "ru": "Резервная пара js-controller: поддерживается режим `warm`\nОпция подавления промежуточных уровней переведена на все языки\nНастройки openccu-lite занимают всю ширину на экранах любого размера\nАдаптеру теперь требуется node.js >= 22.22.2\nОбновлены пакеты (`@iobroker/adapter-core` 4.0)",
+        "pt": "Par redundante de js-controller: suporta o modo `warm`\nA opção para suprimir os níveis intermédios está traduzida em todos os idiomas\nAs configurações do openccu-lite usam a largura total em todos os tamanhos de ecrã\nO adaptador requer agora node.js >= 22.22.2\nPacotes atualizados (`@iobroker/adapter-core` 4.0)",
+        "nl": "Redundant paar van js-controllers: ondersteunt de modus `warm`\nDe optie om tussenwaarden te onderdrukken is in alle talen vertaald\nDe instellingen voor openccu-lite gebruiken de volledige breedte op alle schermformaten\nDe adapter vereist nu node.js >= 22.22.2\nPakketten bijgewerkt (`@iobroker/adapter-core` 4.0)",
+        "fr": "Paire redondante de js-controller : prend en charge le mode `warm`\nL'option de suppression des niveaux intermédiaires est traduite dans toutes les langues\nLes paramètres d'openccu-lite utilisent toute la largeur sur toutes les tailles d'écran\nL'adaptateur nécessite désormais node.js >= 22.22.2\nPaquets mis à jour (`@iobroker/adapter-core` 4.0)",
+        "it": "Coppia ridondante di js-controller: supporta la modalità `warm`\nL'opzione per sopprimere i livelli intermedi è tradotta in tutte le lingue\nLe impostazioni di openccu-lite usano tutta la larghezza su ogni dimensione dello schermo\nL'adattatore richiede ora node.js >= 22.22.2\nPacchetti aggiornati (`@iobroker/adapter-core` 4.0)",
+        "es": "Par redundante de js-controller: admite el modo `warm`\nLa opción para suprimir los niveles intermedios está traducida a todos los idiomas\nLos ajustes de openccu-lite usan todo el ancho en todos los tamaños de pantalla\nEl adaptador requiere ahora node.js >= 22.22.2\nPaquetes actualizados (`@iobroker/adapter-core` 4.0)",
+        "pl": "Redundantna para js-controller: obsługuje tryb `warm`\nOpcja pomijania poziomów pośrednich jest przetłumaczona na wszystkie języki\nUstawienia openccu-lite zajmują całą szerokość na wszystkich rozmiarach ekranu\nAdapter wymaga teraz node.js >= 22.22.2\nZaktualizowano pakiety (`@iobroker/adapter-core` 4.0)",
+        "uk": "Резервна пара js-controller: підтримується режим `warm`\nОпцію пригнічення проміжних рівнів перекладено всіма мовами\nНалаштування openccu-lite займають усю ширину на екранах будь-якого розміру\nАдаптер тепер потребує node.js >= 22.22.2\nОновлено пакети (`@iobroker/adapter-core` 4.0)",
+        "zh-cn": "js-controller 冗余对：支持 `warm` 模式\n抑制中间级别的选项已翻译成所有语言\nopenccu-lite 的设置在所有屏幕尺寸上使用全宽\n适配器现在需要 node.js >= 22.22.2\n更新了软件包（`@iobroker/adapter-core` 4.0）"
+      },
       "4.3.5": {
         "en": "openccu-lite: cached button presses are no longer written as new events at start and after a resync (#1606)",
         "de": "openccu-lite: Tastendrucke gelten nicht mehr als neue Ereignisse am Start und nach Resync (#1606)",
@@ -93,19 +106,6 @@
         "pl": "* Adapter wymaga teraz node.js >= 22.19.0\n* Nowy demon `openccu-lite`: łączy interfejs systemu [openccu-lite] (https://github.com/openccu-lite/openccu-lite) poprzez lite-rpc (żądania z tokenem, zdarzenia jako strumień - brak serwera callback). Parowanie odbywa się z ustawień instancji: naciśnij „Para”, zatwierdź sześciocyfrowy kod na stronie Status systemu, token i odcisk palca certyfikatu są przechowywane samodzielnie. Nazwy urządzeń, kanałów i stanów, pomieszczeń i funkcji pochodzą z metadanych systemu i śledzą jego zmiany na żywo\n* Nowa opcja „Wyłącz poziomy przejściowe ruchomych kanałów”: POZIOM potwierdzenia ściemniacza lub ślepej (`WORKING = true`/`PROCESS = NOT_STABLE`) nie jest zapisywany, więc stan nie przeskakuje już do wartości początkowej rampy przed nadejściem ostatecznej wartości\n<!--\n\tSymbol zastępczy dla następnej wersji (na początku wiersza):\n\t### **PRACA W TOKU\n-->",
         "uk": "* Адаптер вимагає node.js >= 22.19.0 зараз\n* Нова фонова служба `openccu-lite`: з'єднує інтерфейс системи [openccu-lite] (https://github.com/openccu-lite/openccu-lite) через lite-rpc (запити з маркеном, події як потік - без сервера зворотного виклику). Спарювання виконується з налаштувань екземпляра: натисніть «Пара», затвердіть шестизначний код на сторінці статусу системи, токен і відбиток сертифіката зберігаються самі по собі. Назви пристроїв, каналів та станів, кімнат та функцій походять із метаданих системи та стежать за її змінами в прямому ефірі\n* Нова опція «Придушити проміжні рівні рухомих каналів»: РІВЕНЬ підтвердження диммера або жалюзі (`WORKING = true`/`PROCESS = NOT_STABLE`) не записується, тому стан більше не переходить до початкового значення пандуса до надходження кінцевого значення\n<!--\n\tЗаповнювач для наступної версії (на початку рядка):\n\t### **НЕЗАВЕРШЕНА РОБОТА**\n-->",
         "zh-cn": "* 适配器现在需要 node.js >= 22.19.0\n* 新的守护程序 `openccu-lite`：通过其 lite-rpc（带有令牌的请求，事件作为流——没有回调服务器）连接 [openccu-lite] (https://github.com/openccu-lite/openccu-lite) 系统的接口。配对从实例设置运行：按 “配对”，批准系统状态页面上的六位数代码，令牌和证书指纹自行存储。设备、频道和状态、房间和功能的名称来自系统的元数据，并实时关注其变化\n* 新选项 “抑制移动通道的临时电平”：未写入调光器或百叶窗的确认音量（`WORKING = true`/ `PROCESS = NOT_STABLE`），因此在最终值到来之前，状态不再跳转到渐变的起始值\n<!--\n\t下一个版本的占位符（在行的开头）：\n\t### **工作进行中**\n-->"
-      },
-      "4.2.4": {
-        "en": "Do not re-register every 5 minutes if events with an outdated interface id keep arriving (#1542)",
-        "de": "Melden Sie sich nicht alle 5 Minuten neu an, falls Events mit veraltetem Interface kommen (#1542)",
-        "ru": "Не перерегистрируйтесь каждые 5 минут, если события с устаревшим интерфейсом продолжают поступать (#1542)",
-        "pt": "Não se reregistre a cada 5 minutos se eventos com um ID de interface desatualizado (#1542)",
-        "nl": "Registreer u niet elke 5 minuten opnieuw als er steeds gebeurtenissen binnenkomen met een verouderde interface-id (#1542)",
-        "fr": "Ne vous réinscrivez pas toutes les 5 minutes si l'interface est obsolète (#1542)",
-        "it": "Non si registri nuovamente ogni 5 minuti se arrivano eventi con ID utente obsoleto (#1542)",
-        "es": "No vuelva a registrarse cada 5 minutos si siguen llegando eventos con un ID de interfaz anticuado (#1542)",
-        "pl": "Nie rejestruj się ponownie co 5 minut, jeśli zdarzenia z nieaktualnym identyfikatorem interfejsu nadal pojawiają się (#1542)",
-        "uk": "Не повторно реєструйтеся кожні 5 хвилин, якщо події із застарілим ідентифікатором інтерфейсу продовжують надходити (#1542)",
-        "zh-cn": "如果接口 ID 过期的事件不断到达，请不要每 5 分钟重新注册一次 (#1542)"
       }
     },
     "authors": [

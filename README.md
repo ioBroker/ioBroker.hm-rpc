@@ -408,7 +408,7 @@ npm run update-images
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
-### **WORK IN PROGRESS**
+### 4.4.0 (2027-01-01)
 - (@GermanBluefox) Redundant pair of js-controller: supports the mode `warm`. The instance already runs on the second host and takes over within a few seconds, only the master registers itself at the CCU. The address of the adapter in the settings must be the shared address of the pair
 - (@GermanBluefox) The option "Suppress interim levels of moving channels" is translated into all languages
 - (@GermanBluefox) The settings for openccu-lite use the full width on all screen sizes
@@ -433,9 +433,6 @@ npm run update-images
 - (@hobbyquaker) openccu-lite: the stale-object cleanup leaves the objects alone while the interface lists no device at all (e.g. right after its process on the system was restarted)
 - (@hobbyquaker) openccu-lite: the help text of the interface field is shown in the admin's language
 - (@GermanBluefox) `LEVEL` is sent together with `HUE` and `SATURATION`, HmIP-RGBW still rejected the color with `MISSING_NON_OPTIONAL_PARAMETER` (#1557)
-
-### 4.3.1 (2026-11-21)
-- (@hobbyquaker) openccu-lite: a device paired later no longer deletes the objects of the other devices of the instance; objects of devices removed on the system are cleaned up when the instance connects, without leaving broken objects behind ("obj.type has to exist")
 
 ### Older changelog
 [here](OLD_CHANGELOG.md)
