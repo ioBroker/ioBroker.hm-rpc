@@ -408,6 +408,9 @@ npm run update-images
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@GermanBluefox) Redundant pair of js-controller: supports the mode `warm`. The instance already runs on the second host and takes over within a few seconds, only the master registers itself at the CCU. The address of the adapter in the settings must be the shared address of the pair
+
 ### 4.3.5 (2026-12-31)
 - (@GermanBluefox) openccu-lite: cached button presses are no longer written as new events at start and after a resync (#1606)
 
