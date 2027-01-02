@@ -151,17 +151,17 @@
                     "manual": true,
                     "noTranslation": true,
                     "help": {
-                        "en": "The interface of the system this instance connects: one instance per interface",
-                        "de": "Das Interface des Systems, das diese Instanz verbindet: eine Instanz pro Interface",
-                        "ru": "Интерфейс системы, к которой подключается этот экземпляр: по одному экземпляру на интерфейс.",
-                        "pt": "A interface do sistema que esta instância conecta: uma instância por interface",
-                        "nl": "De interface van het systeem waarmee deze instantie verbinding maakt: één instantie per interface",
-                        "fr": "L'interface du système auquel cette instance se connecte : une instance par interface",
-                        "it": "L'interfaccia del sistema a cui si connette questa istanza: un'istanza per interfaccia",
-                        "es": "La interfaz del sistema al que se conecta esta instancia: una instancia por interfaz",
-                        "pl": "Interfejs systemu, z którym łączy się ta instancja: jedna instancja na interfejs",
-                        "uk": "Інтерфейс системи, до якого підключається цей екземпляр: один екземпляр на інтерфейс",
-                        "zh-cn": "该实例连接的系统接口：每个接口一个实例"
+                        "en": "The interface of the system that this instance connects to; one instance per interface",
+                        "de": "Die Schnittstelle des Systems, mit der sich diese Instanz verbindet; eine Instanz pro Schnittstelle",
+                        "ru": "Интерфейс системы, к которому подключается этот экземпляр; по одному экземпляру на интерфейс",
+                        "pt": "A interface do sistema à qual esta instância se conecta; uma instância por interface",
+                        "nl": "De interface van het systeem waarmee deze instantie verbinding maakt; één instantie per interface",
+                        "fr": "L'interface du système à laquelle cette instance se connecte ; une instance par interface",
+                        "it": "L'interfaccia del sistema a cui si connette questa istanza; un'istanza per interfaccia",
+                        "es": "La interfaz del sistema a la que se conecta esta instancia; una instancia por interfaz",
+                        "pl": "Interfejs systemu, z którym łączy się ta instancja; jedna instancja na interfejs",
+                        "uk": "Інтерфейс системи, до якого підключається цей екземпляр; по одному екземпляру на інтерфейс",
+                        "zh-cn": "此实例连接的系统接口；每个接口一个实例"
                     },
                     "hidden": "data.daemon !== 'openccu-lite'",
                     "xs": 12,
@@ -227,43 +227,133 @@
                     "error": {
                         "no-url": {
                             "en": "Enter the address of the system first",
-                            "de": "Zuerst die Adresse des Systems eingeben"
+                            "de": "Zuerst die Adresse des Systems eingeben",
+                            "ru": "Сначала ввести адрес системы",
+                            "pt": "Inserir primeiro o endereço do sistema",
+                            "nl": "Eerst het adres van het systeem invoeren",
+                            "fr": "Saisir d'abord l'adresse du système",
+                            "it": "Inserire prima l'indirizzo del sistema",
+                            "es": "Introducir primero la dirección del sistema",
+                            "pl": "Najpierw wpisać adres systemu",
+                            "uk": "Спочатку ввести адресу системи",
+                            "zh-cn": "请先输入系统地址"
                         },
                         "unreachable": {
                             "en": "The system is not reachable at this address",
-                            "de": "Das System ist unter dieser Adresse nicht erreichbar"
+                            "de": "Das System ist unter dieser Adresse nicht erreichbar",
+                            "ru": "Система недоступна по этому адресу",
+                            "pt": "O sistema não está acessível neste endereço",
+                            "nl": "Het systeem is op dit adres niet bereikbaar",
+                            "fr": "Le système n'est pas joignable à cette adresse",
+                            "it": "Il sistema non è raggiungibile a questo indirizzo",
+                            "es": "El sistema no es accesible en esta dirección",
+                            "pl": "System nie jest osiągalny pod tym adresem",
+                            "uk": "Система недоступна за цією адресою",
+                            "zh-cn": "无法通过此地址访问该系统"
                         },
                         "not-openccu-lite": {
                             "en": "This address does not answer as an openccu-lite system (a CCU?)",
-                            "de": "Diese Adresse antwortet nicht als openccu-lite-System (eine CCU?)"
+                            "de": "Diese Adresse antwortet nicht als openccu-lite-System (eine CCU?)",
+                            "ru": "Этот адрес отвечает не как система openccu-lite (может быть, CCU?)",
+                            "pt": "Este endereço não responde como um sistema openccu-lite (uma CCU?)",
+                            "nl": "Dit adres antwoordt niet als een openccu-lite-systeem (een CCU?)",
+                            "fr": "Cette adresse ne répond pas comme un système openccu-lite (une CCU ?)",
+                            "it": "Questo indirizzo non risponde come un sistema openccu-lite (una CCU?)",
+                            "es": "Esta dirección no responde como un sistema openccu-lite (¿una CCU?)",
+                            "pl": "Ten adres nie odpowiada jak system openccu-lite (może to CCU?)",
+                            "uk": "Ця адреса відповідає не як система openccu-lite (можливо, CCU?)",
+                            "zh-cn": "此地址未作为 openccu-lite 系统响应（是 CCU 吗？）"
                         },
                         "no-pairing": {
                             "en": "The system offers no pairing (too old, or pairing is switched off)",
-                            "de": "Das System bietet kein Pairing an (zu alt, oder das Pairing ist ausgeschaltet)"
+                            "de": "Das System bietet keine Kopplung an (zu alt, oder die Kopplung ist ausgeschaltet)",
+                            "ru": "Система не поддерживает сопряжение (слишком старая или сопряжение выключено)",
+                            "pt": "O sistema não oferece pareamento (muito antigo ou o pareamento está desativado)",
+                            "nl": "Het systeem biedt geen koppeling aan (te oud, of koppelen is uitgeschakeld)",
+                            "fr": "Le système ne propose pas de couplage (trop ancien, ou le couplage est désactivé)",
+                            "it": "Il sistema non offre l'associazione (troppo vecchio, oppure l'associazione è disattivata)",
+                            "es": "El sistema no ofrece emparejamiento (demasiado antiguo o el emparejamiento está desactivado)",
+                            "pl": "System nie oferuje parowania (zbyt stary lub parowanie jest wyłączone)",
+                            "uk": "Система не підтримує сполучення (застаріла або сполучення вимкнено)",
+                            "zh-cn": "该系统不提供配对（版本太旧，或配对已关闭）"
                         },
                         "rejected": {
                             "en": "The administrator rejected the request",
-                            "de": "Der Administrator hat die Anfrage abgelehnt"
+                            "de": "Der Administrator hat die Anfrage abgelehnt",
+                            "ru": "Администратор отклонил запрос",
+                            "pt": "O administrador recusou a solicitação",
+                            "nl": "De beheerder heeft het verzoek afgewezen",
+                            "fr": "L'administrateur a refusé la demande",
+                            "it": "L'amministratore ha rifiutato la richiesta",
+                            "es": "El administrador rechazó la solicitud",
+                            "pl": "Administrator odrzucił żądanie",
+                            "uk": "Адміністратор відхилив запит",
+                            "zh-cn": "管理员拒绝了该请求"
                         },
                         "expired": {
                             "en": "Nobody approved the request within five minutes",
-                            "de": "Niemand hat die Anfrage innerhalb von fünf Minuten bestätigt"
+                            "de": "Niemand hat die Anfrage innerhalb von fünf Minuten bestätigt",
+                            "ru": "Никто не подтвердил запрос в течение пяти минут",
+                            "pt": "Ninguém aprovou a solicitação em cinco minutos",
+                            "nl": "Niemand heeft het verzoek binnen vijf minuten goedgekeurd",
+                            "fr": "Personne n'a approuvé la demande dans les cinq minutes",
+                            "it": "Nessuno ha approvato la richiesta entro cinque minuti",
+                            "es": "Nadie aprobó la solicitud en cinco minutos",
+                            "pl": "Nikt nie zatwierdził żądania w ciągu pięciu minut",
+                            "uk": "Ніхто не підтвердив запит протягом п’яти хвилин",
+                            "zh-cn": "五分钟内无人批准该请求"
                         },
                         "timeout": {
                             "en": "The pairing timed out",
-                            "de": "Das Pairing hat zu lange gedauert"
+                            "de": "Die Kopplung hat zu lange gedauert",
+                            "ru": "Время сопряжения истекло",
+                            "pt": "O pareamento excedeu o tempo limite",
+                            "nl": "Het koppelen duurde te lang",
+                            "fr": "Le couplage a expiré",
+                            "it": "Tempo scaduto per l'associazione",
+                            "es": "Se agotó el tiempo del emparejamiento",
+                            "pl": "Przekroczono czas parowania",
+                            "uk": "Час сполучення вичерпано",
+                            "zh-cn": "配对超时"
                         },
                         "busy": {
                             "en": "A pairing is already running",
-                            "de": "Es läuft bereits ein Pairing"
+                            "de": "Es läuft bereits eine Kopplung",
+                            "ru": "Сопряжение уже выполняется",
+                            "pt": "Um pareamento já está em andamento",
+                            "nl": "Er loopt al een koppeling",
+                            "fr": "Un couplage est déjà en cours",
+                            "it": "È già in corso un'associazione",
+                            "es": "Ya hay un emparejamiento en curso",
+                            "pl": "Parowanie jest już w toku",
+                            "uk": "Сполучення вже виконується",
+                            "zh-cn": "配对已在进行中"
                         },
                         "certificate": {
                             "en": "The certificate of the system was not accepted",
-                            "de": "Das Zertifikat des Systems wurde nicht akzeptiert"
+                            "de": "Das Zertifikat des Systems wurde nicht akzeptiert",
+                            "ru": "Сертификат системы не принят",
+                            "pt": "O certificado do sistema não foi aceito",
+                            "nl": "Het certificaat van het systeem is niet geaccepteerd",
+                            "fr": "Le certificat du système n'a pas été accepté",
+                            "it": "Il certificato del sistema non è stato accettato",
+                            "es": "No se aceptó el certificado del sistema",
+                            "pl": "Certyfikat systemu nie został zaakceptowany",
+                            "uk": "Сертифікат системи не прийнято",
+                            "zh-cn": "系统证书未被接受"
                         },
                         "failed": {
                             "en": "The pairing failed, see the log of the instance",
-                            "de": "Das Pairing ist fehlgeschlagen, siehe das Log der Instanz"
+                            "de": "Die Kopplung ist fehlgeschlagen, siehe das Log der Instanz",
+                            "ru": "Сопряжение не удалось, см. журнал экземпляра",
+                            "pt": "O pareamento falhou, veja o log da instância",
+                            "nl": "Het koppelen is mislukt, zie het logboek van de instantie",
+                            "fr": "Le couplage a échoué, voir le journal de l'instance",
+                            "it": "L'associazione non è riuscita, vedere il log dell'istanza",
+                            "es": "El emparejamiento falló, ver el registro de la instancia",
+                            "pl": "Parowanie nie powiodło się, zobacz log instancji",
+                            "uk": "Сполучення не вдалося, див. журнал екземпляра",
+                            "zh-cn": "配对失败，请查看实例日志"
                         }
                     },
                     "hidden": "data.daemon !== 'openccu-lite'",
