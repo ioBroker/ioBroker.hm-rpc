@@ -208,9 +208,8 @@ Select the daemon **openccu-lite** and enter the address of the system in "HomeM
 - **Token** and **Certificate fingerprint** are filled by the pairing. An API token created on the system can be entered
   by hand as well; the fingerprint pins the certificate of the system (leave it empty if the certificate is trusted by
   Node.js, or the system is reached over HTTP).
-- **Take names, rooms and functions from the system** (default on): the devices, channels and states are named as on
-  the system (`<channel name>.<DATAPOINT>` for the states, as hm-rega names them), and the rooms and functions of the
-  system fill `enum.rooms` and `enum.functions` - live, whenever a name or a room changes on the system. New enum IDs
+- **Take rooms and functions from the system** (default on): the rooms and functions of the system fill `enum.rooms`
+  and `enum.functions` - live, whenever a room or function changes on the system. New enum IDs
   keep the case of the source name and replace whitespace, dots and forbidden characters with underscores
   ("Living Room" → `enum.rooms.Living_Room`). Existing IDs with spaces such as `enum.rooms.Living Room` are reused
   so scripts and visualizations keep working. The adapter sets the display name only when creating an enum.
@@ -222,7 +221,23 @@ Select the daemon **openccu-lite** and enter the address of the system in "HomeM
   of its own instance, and only in the enums it manages (the ones of the system's rooms and functions, and the ones it
   created): rooms and functions made in ioBroker keep what was put into them. An enum the adapter created is removed
   when nothing is left in it; when another adapter still has members in it, it stays and the log names it once, so it
-  can be deleted by hand. Without this option the objects keep the address as name, as with a CCU.
+  can be deleted by hand.
+- **Names of the devices and channels**:
+  - *Same as rooms and functions* (default): as *From the system* while the option above is
+    on, as *Not synchronized* while it is off.
+  - *From the system*: the devices, channels and states are named as on the system (`<channel name>.<DATAPOINT>` for
+    the states, as hm-rega names them), live.
+  - *From ioBroker to the system*: ioBroker leads. A device or channel without a name in ioBroker
+    (none, or only its address) takes the one of the system; from then on a rename in ioBroker is written to the system,
+    and a rename on the system does not change the name in ioBroker. Of a name with translations the system gets the
+    text in the system language of ioBroker, or else the English one; the object itself is not changed. A rename made
+    while the instance was stopped or not connected is written at the next connect, if ioBroker and the system had the
+    same name before. Switching the option on writes nothing: "Compare names" shows how many names differ, and "Write
+    all names to the system" writes them once. The names of the states are not synchronized. When several ioBroker
+    installations write to the same system, the last rename wins.
+    The token needs the permission to write names: an instance that is paired already has to be paired again once. With
+    a token without it the instance works as before, and the log says so once.
+  - *Not synchronized*: the objects keep the name they have, a new one gets its address, as with a CCU.
 
 The devices are synchronized at every start of the instance (the system sends its device list with the stream), so
 "Synchronize objects (once)" is not needed on openccu-lite. "Don't delete devices" works as with a CCU. The values the
@@ -410,6 +425,7 @@ npm run update-images
 ## Changelog
 ### **WORK IN PROGRESS**
 - (@Apollon77) Revised all texts and the translations
+- (@hobbyquaker) openccu-lite: new option for the names of the devices and channels. They can come from ioBroker: a rename is written to the system. Names can also be switched off or on separately from the rooms and functions. Existing instances work as before (#1603)
 
 ### 4.4.0 (2027-01-01)
 - (@GermanBluefox) Redundant pair of js-controller: supports the mode `warm`. The instance already runs on the second host and takes over within a few seconds, only the master registers itself at the CCU. The address of the adapter in the settings must be the shared address of the pair

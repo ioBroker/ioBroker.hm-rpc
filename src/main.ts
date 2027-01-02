@@ -18,9 +18,18 @@ import type {
 
 import { dmHmRpc } from './lib/deviceManager';
 import type { Line } from './lib/tools';
-import { interfaceDaemon, LITE_INTERFACES, liteUrlOf, liteUrlParts, pairingHtml, type PairingState } from './lib/lite';
+import {
+    interfaceDaemon,
+    LITE_INTERFACES,
+    liteSyncOf,
+    liteUrlOf,
+    liteUrlParts,
+    pairingHtml,
+    type PairingState,
+} from './lib/lite';
 import { LiteConnection, listLiteInterfaces } from './lib/liteConnection';
 import { LiteNames } from './lib/liteNames';
+import { forgetNames, keepName, LiteNamesBack, NamesError } from './lib/liteNamesBack';
 import { LitePairing, PairingError } from './lib/litePairing';
 import {
     freeUsedPort,
@@ -95,6 +104,8 @@ export class HomematicRpc extends Adapter {
     private lite: LiteConnection | undefined;
     /** Names and rooms from the openccu-lite system, when switched on */
     private liteNames: LiteNames | undefined;
+    /** The names of ioBroker written to the openccu-lite system, when switched on */
+    private liteNamesBack: LiteNamesBack | undefined;
     /** The removal of the objects of devices the system no longer has, while it runs (it catches its own errors) */
     private liteCleanup: Promise<void> = Promise.resolve();
     /** The pairing with an openccu-lite system, created with the first request of the admin */
@@ -189,6 +200,7 @@ export class HomematicRpc extends Adapter {
 
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
+        this.on('objectChange', this.onObjectChange.bind(this));
         this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
@@ -552,11 +564,31 @@ export class HomematicRpc extends Adapter {
             return;
         }
 
-        if (this.config.liteNames !== false && this.lite.meta) {
+        const sync = liteSyncOf(this.config);
+        if (sync.names === 'iobroker' && this.lite.meta) {
+            this.liteNamesBack = new LiteNamesBack(this, this.lite.meta, this.config.liteInterface, this.liteLanguage, {
+                ready: () => connected && this.liteListsDevices(),
+                known: address => this.liteKnows(address),
+                mayWrite: () => !!this.lite?.hasScope('meta:write'),
+            });
+            // say it now and not with the first renamed device
+            this.liteNamesBack.checkAccess();
+            await this.subscribeObjectsAsync('*');
+            // the interface process was started again: what was renamed in between is written now
+            this.lite.on('interface', () => this.liteNames?.schedule());
+        } else {
+            await forgetNames(this).catch((e: unknown) =>
+                this.log.warn(`Could not clean up the objects: ${(e as Error).message}`),
+            );
+        }
+        if ((sync.names !== 'off' || sync.enums) && this.lite.meta) {
             this.liteNames = new LiteNames(this, this.lite.meta, this.config.liteInterface, this.liteLanguage, {
                 // a pass waits for the removal of the devices the system no longer has, and skips them
                 settled: () => this.liteCleanup,
                 known: address => this.liteKnows(address),
+                names: sync.names,
+                enums: sync.enums,
+                back: this.liteNamesBack,
             });
             // every change of the names, rooms and functions on the system, once the client's copy is in step again
             // (right after a change applied in place, or once the snapshot is read again): a pass, debounced
@@ -581,6 +613,10 @@ export class HomematicRpc extends Adapter {
                 .catch((e: unknown) =>
                     this.log.error(`Could not remove the objects of removed devices: ${(e as Error).message}`),
                 );
+            if (this.liteNamesBack) {
+                // the names changed while the system was not connected
+                this.liteNames?.schedule();
+            }
         } else if (connected) {
             this.log.info(`Disconnected (${state})`);
             connected = false;
@@ -588,6 +624,11 @@ export class HomematicRpc extends Adapter {
                 this.log.error(`Cannot set state info.connection: ${e.message}`),
             );
         }
+    }
+
+    /** Whether the interface of this instance runs, so that the system has a device list for it */
+    private liteListsDevices(): boolean {
+        return !!this.lite?.interfaces.some(i => i.name === this.config.liteInterface && i.running);
     }
 
     /**
@@ -599,7 +640,7 @@ export class HomematicRpc extends Adapter {
     private liteKnows(address: string): boolean {
         const devices = this.lite?.devices;
         const iface = this.config.liteInterface;
-        if (!devices || !this.lite!.interfaces.some(i => i.name === iface && i.running)) {
+        if (!devices || !this.liteListsDevices()) {
             return true;
         }
         return devices.has(`${iface}.${address}`);
@@ -754,6 +795,7 @@ export class HomematicRpc extends Adapter {
             https?: boolean | string;
             token?: string;
             fingerprint?: string;
+            names?: string;
         } = typeof obj.message === 'object' && obj.message ? obj.message : {};
         const answer = (response: unknown): void => {
             if (obj.callback) {
@@ -772,6 +814,7 @@ export class HomematicRpc extends Adapter {
                             homematicPort: String(message.port ?? ''),
                             useHttps: message.https !== false && message.https !== 'false',
                         }),
+                        message.names === 'iobroker',
                     );
                     // the system's URL as it answered, in the fields of the form
                     answer({
@@ -817,6 +860,28 @@ export class HomematicRpc extends Adapter {
                 } catch (e: unknown) {
                     this.log.warn(`Cannot read the interfaces of ${url}: ${(e as Error).message}`);
                     answer(fallback);
+                }
+                return;
+            }
+            case 'lite:compareNames':
+            case 'lite:writeNames': {
+                // the buttons of the settings: how many names would change, and the names written once
+                if (!this.liteNamesBack) {
+                    answer({ error: 'not-active' });
+                    return;
+                }
+                try {
+                    if (obj.command === 'lite:compareNames') {
+                        const { changes, total } = await this.liteNamesBack.compare();
+                        answer({ result: 'compared', args: [changes.length, total] });
+                    } else {
+                        answer({ result: 'written', args: [await this.liteNamesBack.writeAll()] });
+                    }
+                } catch (e: unknown) {
+                    if (!(e instanceof NamesError)) {
+                        this.log.error(`Cannot compare or write the names: ${(e as Error).message}`);
+                    }
+                    answer({ error: e instanceof NamesError ? e.code : 'failed' });
                 }
                 return;
             }
@@ -945,6 +1010,18 @@ export class HomematicRpc extends Adapter {
         // Filtered by port and address only: the family was derived from the address, and a filter
         // naming a field the entry does not have matches nothing.
         await freeUsedPort(this, { port, bind });
+    }
+
+    /**
+     * Is called if an object of the instance changes; subscribed only when the names of ioBroker lead
+     *
+     * @param _id the id of the object
+     * @param obj the object, null when it was deleted
+     */
+    private onObjectChange(_id: string, obj: ioBroker.Object | null | undefined): void {
+        if (obj && this.liteNamesBack?.isChanged(obj)) {
+            this.liteNames?.schedule();
+        }
     }
 
     /**
@@ -2565,6 +2642,10 @@ export class HomematicRpc extends Adapter {
             }
 
             try {
+                if (this.lite && liteSyncOf(this.config).names === 'iobroker') {
+                    // ioBroker leads: a device announced again keeps its name
+                    keepName(obj, await this.getObjectAsync(id));
+                }
                 const res = await this.setObjectAsync(id, obj);
                 this.log.debug(`object ${res.id} created`);
             } catch (e: unknown) {

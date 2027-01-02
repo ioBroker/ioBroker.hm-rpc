@@ -3,7 +3,8 @@
  * the system's names, the rooms and functions of its taxonomy as `enum.rooms.*` and `enum.functions.*`. Written
  * as differences only, from the metadata's live copy, whenever it changes.
  */
-import { type EnumMembership } from './lite';
+import type { LiteNamesBack } from './liteNamesBack';
+import { type EnumMembership, type NamesMode } from './lite';
 /** The slice of the adapter the names need */
 export interface NamesAdapter {
     namespace: string;
@@ -57,6 +58,12 @@ export interface LiteNamesOptions {
     settled?: () => Promise<void>;
     /** Whether the system still lists a device or channel address; a pass leaves the ones it does not alone */
     known?: (address: string) => boolean;
+    /** Where the names come from (`system`); the datapoints are named with `system` only */
+    names?: NamesMode;
+    /** Whether the rooms and functions of the system fill the enums (true) */
+    enums?: boolean;
+    /** The names in ioBroker lead: needed for `names: 'iobroker'` */
+    back?: LiteNamesBack;
 }
 /**
  * Keeps the objects of one instance named as the system names them

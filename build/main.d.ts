@@ -32,6 +32,8 @@ export declare class HomematicRpc extends Adapter {
     private lite;
     /** Names and rooms from the openccu-lite system, when switched on */
     private liteNames;
+    /** The names of ioBroker written to the openccu-lite system, when switched on */
+    private liteNamesBack;
     /** The removal of the objects of devices the system no longer has, while it runs (it catches its own errors) */
     private liteCleanup;
     /** The pairing with an openccu-lite system, created with the first request of the admin */
@@ -105,6 +107,8 @@ export declare class HomematicRpc extends Adapter {
      * @param state the client's status
      */
     private onLiteStatus;
+    /** Whether the interface of this instance runs, so that the system has a device list for it */
+    private liteListsDevices;
     /**
      * Whether the system lists a device or channel address of this instance's interface. True while it has no device
      * list for it (not connected yet, or the interface process is stopped): nothing is removed then either.
@@ -164,6 +168,13 @@ export declare class HomematicRpc extends Adapter {
      * releases the entries of a stopped instance by itself.
      */
     private freeCallbackPort;
+    /**
+     * Is called if an object of the instance changes; subscribed only when the names of ioBroker lead
+     *
+     * @param _id the id of the object
+     * @param obj the object, null when it was deleted
+     */
+    private onObjectChange;
     /**
      * Is called if a subscribed state changes
      *

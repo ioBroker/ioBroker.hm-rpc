@@ -74,7 +74,8 @@ class LiteNames {
         const ns = `${this.adapter.namespace}.`;
         const devices = await this.adapter.getForeignObjectsAsync(`${ns}*`, 'device');
         const channels = await this.adapter.getForeignObjectsAsync(`${ns}*`, 'channel');
-        const states = await this.adapter.getForeignObjectsAsync(`${ns}*`, 'state');
+        const fromSystem = (this.opts.names ?? 'system') === 'system';
+        const states = fromSystem ? await this.adapter.getForeignObjectsAsync(`${ns}*`, 'state') : {};
         /** channel id → the channel's name in the system (undefined when it has none) */
         const channelNames = new Map();
         /** enum id → its name and the members of this instance */
@@ -102,9 +103,12 @@ class LiteNames {
                 channelNames.set(obj._id, systemName);
             }
             const name = systemName ?? address;
-            if (obj.common.name !== name) {
+            if (fromSystem && obj.common.name !== name) {
                 await this.adapter.extendForeignObjectAsync(obj._id, { common: { name } });
                 renamed++;
+            }
+            if (this.opts.enums === false) {
+                continue;
             }
             const membership = this.meta.membership(ref, { inherit: false, lang: this.lang });
             for (const e of (0, lite_1.enumsOfNodes)([...membership.rooms, ...membership.functions], nameOf)) {
@@ -131,7 +135,10 @@ class LiteNames {
                 renamed++;
             }
         }
-        const changedEnums = await this.syncEnums(enums);
+        if (this.opts.names === 'iobroker') {
+            await this.opts.back?.sync([...Object.values(devices), ...Object.values(channels)]);
+        }
+        const changedEnums = this.opts.enums === false ? 0 : await this.syncEnums(enums);
         if (renamed || changedEnums) {
             this.adapter.log.info(`Names of the system applied: ${renamed} object(s) renamed, ${changedEnums} enum(s) changed`);
         }

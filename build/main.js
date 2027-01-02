@@ -47,6 +47,7 @@ const deviceManager_1 = require("./lib/deviceManager");
 const lite_1 = require("./lib/lite");
 const liteConnection_1 = require("./lib/liteConnection");
 const liteNames_1 = require("./lib/liteNames");
+const liteNamesBack_1 = require("./lib/liteNamesBack");
 const litePairing_1 = require("./lib/litePairing");
 const usedResources_1 = require("./lib/usedResources");
 let connected = false;
@@ -169,6 +170,7 @@ class HomematicRpc extends adapter_core_1.Adapter {
         };
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
+        this.on('objectChange', this.onObjectChange.bind(this));
         this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
@@ -500,11 +502,30 @@ class HomematicRpc extends adapter_core_1.Adapter {
             this.serverRestartTimer ??= this.setTimeout(() => this.restart(), this.SERVER_RESTART_DELAY_MS);
             return;
         }
-        if (this.config.liteNames !== false && this.lite.meta) {
+        const sync = (0, lite_1.liteSyncOf)(this.config);
+        if (sync.names === 'iobroker' && this.lite.meta) {
+            this.liteNamesBack = new liteNamesBack_1.LiteNamesBack(this, this.lite.meta, this.config.liteInterface, this.liteLanguage, {
+                ready: () => connected && this.liteListsDevices(),
+                known: address => this.liteKnows(address),
+                mayWrite: () => !!this.lite?.hasScope('meta:write'),
+            });
+            // say it now and not with the first renamed device
+            this.liteNamesBack.checkAccess();
+            await this.subscribeObjectsAsync('*');
+            // the interface process was started again: what was renamed in between is written now
+            this.lite.on('interface', () => this.liteNames?.schedule());
+        }
+        else {
+            await (0, liteNamesBack_1.forgetNames)(this).catch((e) => this.log.warn(`Could not clean up the objects: ${e.message}`));
+        }
+        if ((sync.names !== 'off' || sync.enums) && this.lite.meta) {
             this.liteNames = new liteNames_1.LiteNames(this, this.lite.meta, this.config.liteInterface, this.liteLanguage, {
                 // a pass waits for the removal of the devices the system no longer has, and skips them
                 settled: () => this.liteCleanup,
                 known: address => this.liteKnows(address),
+                names: sync.names,
+                enums: sync.enums,
+                back: this.liteNamesBack,
             });
             // every change of the names, rooms and functions on the system, once the client's copy is in step again
             // (right after a change applied in place, or once the snapshot is read again): a pass, debounced
@@ -526,12 +547,20 @@ class HomematicRpc extends adapter_core_1.Adapter {
             this.liteCleanup = this.liteCleanup
                 .then(() => this.removeStaleLiteObjects())
                 .catch((e) => this.log.error(`Could not remove the objects of removed devices: ${e.message}`));
+            if (this.liteNamesBack) {
+                // the names changed while the system was not connected
+                this.liteNames?.schedule();
+            }
         }
         else if (connected) {
             this.log.info(`Disconnected (${state})`);
             connected = false;
             this.setStateAsync('info.connection', false, true).catch(e => this.log.error(`Cannot set state info.connection: ${e.message}`));
         }
+    }
+    /** Whether the interface of this instance runs, so that the system has a device list for it */
+    liteListsDevices() {
+        return !!this.lite?.interfaces.some(i => i.name === this.config.liteInterface && i.running);
     }
     /**
      * Whether the system lists a device or channel address of this instance's interface. True while it has no device
@@ -542,7 +571,7 @@ class HomematicRpc extends adapter_core_1.Adapter {
     liteKnows(address) {
         const devices = this.lite?.devices;
         const iface = this.config.liteInterface;
-        if (!devices || !this.lite.interfaces.some(i => i.name === iface && i.running)) {
+        if (!devices || !this.liteListsDevices()) {
             return true;
         }
         return devices.has(`${iface}.${address}`);
@@ -702,7 +731,7 @@ class HomematicRpc extends adapter_core_1.Adapter {
                         homematicAddress: String(message.address ?? ''),
                         homematicPort: String(message.port ?? ''),
                         useHttps: message.https !== false && message.https !== 'false',
-                    }));
+                    }), message.names === 'iobroker');
                     // the system's URL as it answered, in the fields of the form
                     answer({
                         native: {
@@ -747,6 +776,30 @@ class HomematicRpc extends adapter_core_1.Adapter {
                 catch (e) {
                     this.log.warn(`Cannot read the interfaces of ${url}: ${e.message}`);
                     answer(fallback);
+                }
+                return;
+            }
+            case 'lite:compareNames':
+            case 'lite:writeNames': {
+                // the buttons of the settings: how many names would change, and the names written once
+                if (!this.liteNamesBack) {
+                    answer({ error: 'not-active' });
+                    return;
+                }
+                try {
+                    if (obj.command === 'lite:compareNames') {
+                        const { changes, total } = await this.liteNamesBack.compare();
+                        answer({ result: 'compared', args: [changes.length, total] });
+                    }
+                    else {
+                        answer({ result: 'written', args: [await this.liteNamesBack.writeAll()] });
+                    }
+                }
+                catch (e) {
+                    if (!(e instanceof liteNamesBack_1.NamesError)) {
+                        this.log.error(`Cannot compare or write the names: ${e.message}`);
+                    }
+                    answer({ error: e instanceof liteNamesBack_1.NamesError ? e.code : 'failed' });
                 }
                 return;
             }
@@ -862,6 +915,17 @@ class HomematicRpc extends adapter_core_1.Adapter {
         // Filtered by port and address only: the family was derived from the address, and a filter
         // naming a field the entry does not have matches nothing.
         await (0, usedResources_1.freeUsedPort)(this, { port, bind });
+    }
+    /**
+     * Is called if an object of the instance changes; subscribed only when the names of ioBroker lead
+     *
+     * @param _id the id of the object
+     * @param obj the object, null when it was deleted
+     */
+    onObjectChange(_id, obj) {
+        if (obj && this.liteNamesBack?.isChanged(obj)) {
+            this.liteNames?.schedule();
+        }
     }
     /**
      * Is called if a subscribed state changes
@@ -2252,6 +2316,10 @@ class HomematicRpc extends adapter_core_1.Adapter {
                 obj.common.role = roles_1.metaRoles.dvTYPE[device.PARENT_TYPE];
             }
             try {
+                if (this.lite && (0, lite_1.liteSyncOf)(this.config).names === 'iobroker') {
+                    // ioBroker leads: a device announced again keeps its name
+                    (0, liteNamesBack_1.keepName)(obj, await this.getObjectAsync(id));
+                }
                 const res = await this.setObjectAsync(id, obj);
                 this.log.debug(`object ${res.id} created`);
             }
