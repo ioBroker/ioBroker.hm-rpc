@@ -175,14 +175,14 @@ are waited). The level is dropped if the channel is still moving, otherwise it i
 commanded value until the final level arrives. `WORKING`, `PROCESS` and `DIRECTION` are always written, so the movement
 itself can still be detected. Channels without such a flag are not affected.
 
-#### Use https
+#### Use HTTPS
 
 If this option is enabled, the adapter uses HTTPS instead of HTTP.
 This works only with the XML-RPC protocol.
 
 #### Username and Password
 
-If the option "Use https" is enabled, enter the user name and the password of a CCU user here.
+If the option "Use HTTPS" is enabled, enter the user name and the password of a CCU user here.
 Enter these credentials also if the API of the CCU requires an authentication, the adapter sends them with XML-RPC with and without HTTPS.
 BIN-RPC does not support an authentication.
 
@@ -194,7 +194,7 @@ stream the adapter opens - no callback server, no callback address, no `init`, s
 in a Docker container without any port forwarding.
 
 Select the daemon **openccu-lite** and enter the address of the system in "HomeMatic Address" (the port follows the
-"Use https" option: 443 or 80). Then:
+"Use HTTPS" option: 443 or 80). Then:
 
 - **Interface**: the interface of the system this instance connects (`HmIP-RF`, `BidCos-RF`, `BidCos-Wired`,
   `VirtualDevices`). As with a CCU, one instance connects one interface; once the instance is paired, the list shows the
@@ -408,6 +408,9 @@ npm run update-images
 	### **WORK IN PROGRESS**
 -->
 ## Changelog
+### **WORK IN PROGRESS**
+- (@Apollon77) Revised all texts and the translations
+
 ### 4.4.0 (2027-01-01)
 - (@GermanBluefox) Redundant pair of js-controller: supports the mode `warm`. The instance already runs on the second host and takes over within a few seconds, only the master registers itself at the CCU. The address of the adapter in the settings must be the shared address of the pair
 - (@GermanBluefox) The option "Suppress interim levels of moving channels" is translated into all languages
