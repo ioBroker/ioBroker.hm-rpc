@@ -172,9 +172,89 @@
                 },
                 "liteNames": {
                     "type": "checkbox",
-                    "label": "Take names, rooms and functions from the system",
-                    "help": "The devices, channels and states are named as on the system, its rooms and functions fill the enums",
+                    "label": "Take rooms and functions from the system",
+                    "help": "The rooms and functions of the system become categories",
                     "hidden": "data.daemon !== 'openccu-lite'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "liteNamesMode": {
+                    "newLine": true,
+                    "type": "select",
+                    "label": "Names of the devices and channels",
+                    "help": "\"From ioBroker to the system\": a rename in ioBroker is written to the system, devices and channels without a name take the one of the system. An instance already paired must be paired again once",
+                    "options": [
+                        {
+                            "label": "Same as rooms and functions",
+                            "value": ""
+                        },
+                        {
+                            "label": "From the system",
+                            "value": "system"
+                        },
+                        {
+                            "label": "From ioBroker to the system",
+                            "value": "iobroker"
+                        },
+                        {
+                            "label": "Not synchronized",
+                            "value": "off"
+                        }
+                    ],
+                    "hidden": "data.daemon !== 'openccu-lite'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_liteCompareNames": {
+                    "newLine": true,
+                    "type": "sendTo",
+                    "label": "Compare names",
+                    "command": "lite:compareNames",
+                    "showProcess": true,
+                    "variant": "outlined",
+                    "result": {
+                        "compared": "%s of %s names would change on the system"
+                    },
+                    "error": {
+                        "not-active": "Save the configuration with this option first",
+                        "not-connected": "The instance is not connected to the system",
+                        "no-access": "The token has no permission to write names, pair the instance again",
+                        "failed": "It did not work, see the log of the instance"
+                    },
+                    "hidden": "data.daemon !== 'openccu-lite' || data.liteNamesMode !== 'iobroker'",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_liteWriteNames": {
+                    "type": "sendTo",
+                    "label": "Write all names to the system",
+                    "command": "lite:writeNames",
+                    "showProcess": true,
+                    "variant": "contained",
+                    "confirm": {
+                        "condition": "true",
+                        "type": "warning",
+                        "text": "The names on the system are overwritten with the ones of ioBroker. \"Compare names\" shows how many would change. Continue?"
+                    },
+                    "result": {
+                        "written": "Names written to the system: %s"
+                    },
+                    "error": {
+                        "not-active": "Save the configuration with this option first",
+                        "not-connected": "The instance is not connected to the system",
+                        "no-access": "The token has no permission to write names, pair the instance again",
+                        "failed": "It did not work, see the log of the instance"
+                    },
+                    "hidden": "data.daemon !== 'openccu-lite' || data.liteNamesMode !== 'iobroker'",
                     "xs": 12,
                     "sm": 12,
                     "md": 6,
@@ -217,7 +297,7 @@
                     "type": "sendTo",
                     "label": "Pair",
                     "command": "lite:pair",
-                    "jsonData": "{\"address\": \"${data.homematicAddress}\", \"port\": \"${data.homematicPort}\", \"https\": \"${data.useHttps}\"}",
+                    "jsonData": "{\"address\": \"${data.homematicAddress}\", \"port\": \"${data.homematicPort}\", \"https\": \"${data.useHttps}\", \"names\": \"${data.liteNamesMode}\"}",
                     "useNative": true,
                     "showProcess": true,
                     "timeout": 330000,

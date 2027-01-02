@@ -8,8 +8,10 @@ import {
     enumsOfNodes,
     isHmRegaEnumOf,
     interfaceDaemon,
+    liteSyncOf,
     liteUrlOf,
     liteUrlParts,
+    nameText,
     objectIdOfAddress,
     pairingErrorCode,
     pairingHtml,
@@ -376,5 +378,48 @@ describe('enumsOfNodes', () => {
                 { path: 'room/bad-2', name: 'Bad' },
             ]).map(e => e.id),
         ).to.deep.equal(['enum.rooms.Bad']);
+    });
+});
+
+describe('liteSyncOf', () => {
+    it('keeps what an existing instance does: the names follow liteNames as long as the mode is not set', () => {
+        for (const liteNamesMode of [undefined, '', 'nonsense']) {
+            expect(liteSyncOf({ liteNamesMode })).to.deep.equal({ names: 'system', enums: true });
+            expect(liteSyncOf({ liteNames: true, liteNamesMode })).to.deep.equal({ names: 'system', enums: true });
+            expect(liteSyncOf({ liteNames: false, liteNamesMode })).to.deep.equal({ names: 'off', enums: false });
+        }
+    });
+
+    it('takes the names and the rooms and functions apart once the mode is set', () => {
+        for (const liteNamesMode of ['system', 'iobroker', 'off']) {
+            for (const liteNames of [true, false]) {
+                expect(liteSyncOf({ liteNames, liteNamesMode })).to.deep.equal({
+                    names: liteNamesMode,
+                    enums: liteNames,
+                });
+            }
+        }
+    });
+});
+
+describe('nameText', () => {
+    it('takes the system language of a name with translations, else English, else nothing', () => {
+        expect(nameText('Lamp', 'de')).to.equal('Lamp');
+        expect(nameText({ en: 'Lamp', de: 'Lampe' }, 'de')).to.equal('Lampe');
+        expect(nameText({ en: 'Lamp', de: 'Lampe' }, 'fr')).to.equal('Lamp');
+        expect(nameText({ en: 'Lamp', de: '' }, 'de')).to.equal('Lamp');
+        expect(nameText({ de: 'Lampe' }, 'fr')).to.equal('');
+        for (const none of [undefined, null, 5, '', '  ', {}]) {
+            expect(nameText(none, 'de')).to.equal('');
+        }
+    });
+
+    it('makes the name storable: no control characters, no blanks around it, at most 255 bytes', () => {
+        expect(nameText(' Living\r\n\troom\u007f ', 'en')).to.equal('Living room');
+        expect(nameText('a'.repeat(300), 'en')).to.equal('a'.repeat(255));
+        // cut between characters, never inside one
+        expect(nameText('ü'.repeat(200), 'en')).to.equal('ü'.repeat(127));
+        expect(nameText('💡'.repeat(100), 'en')).to.equal('💡'.repeat(63));
+        expect(nameText(`${'a'.repeat(254)} b`, 'en')).to.equal('a'.repeat(254));
     });
 });

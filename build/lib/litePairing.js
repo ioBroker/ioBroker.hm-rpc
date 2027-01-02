@@ -33,8 +33,9 @@ class LitePairing {
      * `PairingError` naming the reason.
      *
      * @param url the system's URL from the form (`liteUrlOf`), '' when no address was entered
+     * @param writeNames whether the token has to write names (the names of ioBroker lead)
      */
-    pair(url) {
+    pair(url, writeNames = false) {
         if (!url) {
             this.opts.onState({ phase: 'failed', url, error: 'no-url' });
             return Promise.reject(new PairingError('no-url'));
@@ -42,12 +43,12 @@ class LitePairing {
         if (this.running) {
             return Promise.reject(new PairingError('busy'));
         }
-        this.running = this.run(url).finally(() => {
+        this.running = this.run(url, writeNames).finally(() => {
             this.running = undefined;
         });
         return this.running;
     }
-    async run(typed) {
+    async run(typed, writeNames) {
         let url = typed;
         try {
             this.opts.onState({ phase: 'requesting', url });
@@ -67,10 +68,12 @@ class LitePairing {
                 app: this.opts.app,
                 appVersion: this.opts.appVersion,
                 instance: this.opts.instance,
-                access: { ...lite_1.LITE_ACCESS },
+                access: { ...(writeNames ? lite_1.LITE_ACCESS_NAMES_BACK : lite_1.LITE_ACCESS) },
                 purpose: {
                     devices: 'reads and writes the values and paramsets of the devices for ioBroker',
-                    names: 'names, rooms and functions of the devices',
+                    names: writeNames
+                        ? 'names, rooms and functions of the devices; writes the names given in ioBroker'
+                        : 'names, rooms and functions of the devices',
                 },
                 timeout: this.opts.timeout ?? lite_1.PAIRING_TIMEOUT_MS,
                 onCode: code => this.opts.onState({ phase: 'waiting', url, code }),

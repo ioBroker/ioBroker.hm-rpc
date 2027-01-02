@@ -262,7 +262,8 @@
     "liteInterface": "HmIP-RF",
     "liteToken": "",
     "liteFingerprint": "",
-    "liteNames": true
+    "liteNames": true,
+    "liteNamesMode": ""
   },
   "protectedNative": [
     "username",

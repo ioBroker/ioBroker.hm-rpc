@@ -91,6 +91,10 @@ class LiteConnection {
     get meta() {
         return this.box?.meta;
     }
+    /** Whether the token covers a scope, e.g. `meta:write` */
+    hasScope(scope) {
+        return this.box?.hasScope(scope) ?? false;
+    }
     /** The last value of every datapoint the system's state store keeps, keyed `<iface>.<address>.<KEY>` */
     get values() {
         return this.box?.values;

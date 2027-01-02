@@ -13,6 +13,13 @@ export declare const LITE_ACCESS: {
     readonly devices: "configure";
     readonly names: "read";
 };
+/** The same for the mode in which the names of ioBroker are written to the system (`meta:write`) */
+export declare const LITE_ACCESS_NAMES_BACK: {
+    readonly devices: "configure";
+    readonly names: "configure";
+};
+/** Where the names of the devices and channels come from: the system, ioBroker (written to the system), or neither */
+export type NamesMode = 'system' | 'iobroker' | 'off';
 /** The pairing waits at most this long for the approval (the system lets a request expire after five minutes) */
 export declare const PAIRING_TIMEOUT_MS: number;
 /** What the adapter answers the admin when a pairing does not end with a token */
@@ -43,6 +50,21 @@ export type PairingState = {
  * @param iface the interface name, e.g. `HmIP-RF`
  */
 export declare function interfaceDaemon(iface: string): Daemon;
+/**
+ * What the instance takes from the system. `liteNamesMode` came later than `liteNames`, which was the one option for
+ * names, rooms and functions: as long as it is not set, the names follow `liteNames`.
+ *
+ * @param config the two options
+ * @param config.liteNames rooms and functions from the system (on when missing)
+ * @param config.liteNamesMode the names, '' or missing: as `liteNames`
+ */
+export declare function liteSyncOf(config: {
+    liteNames?: boolean;
+    liteNamesMode?: string;
+}): {
+    names: NamesMode;
+    enums: boolean;
+};
 /** The fields of the instance configuration that name the system (the same as for a CCU) */
 export interface LiteAddress {
     homematicAddress: string;
@@ -100,6 +122,14 @@ export declare function objectIdOfAddress(address: string): string;
  * @param address the address
  */
 export declare function refOfAddress(iface: string, address: string): string;
+/**
+ * The name of an object as the system can store it: of a name with translations the one in the system language, else
+ * the English one; control characters become a space, and a name too long is cut. '' when there is none.
+ *
+ * @param name `common.name`
+ * @param lang the system language of ioBroker
+ */
+export declare function nameText(name: unknown, lang: string): string;
 /**
  * The name of a datapoint object: `<channel name>.<DATAPOINT>` when the system names the channel (as hm-rega
  * names them), else the datapoint alone (hm-rpc's own default)

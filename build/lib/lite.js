@@ -7,8 +7,9 @@
  * no callback server, no `init`. The names and rooms of devices and channels are the system's metadata.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PAIRING_TIMEOUT_MS = exports.LITE_ACCESS = exports.LITE_INTERFACES = void 0;
+exports.PAIRING_TIMEOUT_MS = exports.LITE_ACCESS_NAMES_BACK = exports.LITE_ACCESS = exports.LITE_INTERFACES = void 0;
 exports.interfaceDaemon = interfaceDaemon;
+exports.liteSyncOf = liteSyncOf;
 exports.liteUrlOf = liteUrlOf;
 exports.liteUrlParts = liteUrlParts;
 exports.pairingErrorCode = pairingErrorCode;
@@ -16,6 +17,7 @@ exports.pairingHtml = pairingHtml;
 exports.rpcCallbackError = rpcCallbackError;
 exports.objectIdOfAddress = objectIdOfAddress;
 exports.refOfAddress = refOfAddress;
+exports.nameText = nameText;
 exports.datapointName = datapointName;
 exports.enumIdPart = enumIdPart;
 exports.enumIdOfPath = enumIdOfPath;
@@ -27,6 +29,8 @@ const tools_1 = require("./tools");
 exports.LITE_INTERFACES = ['HmIP-RF', 'BidCos-RF', 'BidCos-Wired', 'VirtualDevices'];
 /** The scopes the pairing asks for: paramsets are written (`configure`), the names are read */
 exports.LITE_ACCESS = { devices: 'configure', names: 'read' };
+/** The same for the mode in which the names of ioBroker are written to the system (`meta:write`) */
+exports.LITE_ACCESS_NAMES_BACK = { devices: 'configure', names: 'configure' };
 /** The pairing waits at most this long for the approval (the system lets a request expire after five minutes) */
 exports.PAIRING_TIMEOUT_MS = 5.5 * 60_000;
 /**
@@ -47,6 +51,20 @@ function interfaceDaemon(iface) {
         default:
             return 'rfd';
     }
+}
+/**
+ * What the instance takes from the system. `liteNamesMode` came later than `liteNames`, which was the one option for
+ * names, rooms and functions: as long as it is not set, the names follow `liteNames`.
+ *
+ * @param config the two options
+ * @param config.liteNames rooms and functions from the system (on when missing)
+ * @param config.liteNamesMode the names, '' or missing: as `liteNames`
+ */
+function liteSyncOf(config) {
+    const enums = config.liteNames !== false;
+    const mode = config.liteNamesMode;
+    const names = mode === 'system' || mode === 'iobroker' || mode === 'off' ? mode : enums ? 'system' : 'off';
+    return { names, enums };
 }
 /**
  * The URL of the system from the configuration: `https://<address>:<port>` (`http://` without TLS), the default
@@ -206,6 +224,32 @@ function objectIdOfAddress(address) {
  */
 function refOfAddress(iface, address) {
     return `${iface}.${address}`;
+}
+/** The longest name the system stores, in bytes (UTF-8) */
+const MAX_NAME_BYTES = 255;
+/**
+ * The name of an object as the system can store it: of a name with translations the one in the system language, else
+ * the English one; control characters become a space, and a name too long is cut. '' when there is none.
+ *
+ * @param name `common.name`
+ * @param lang the system language of ioBroker
+ */
+function nameText(name, lang) {
+    const translated = name;
+    const text = typeof name === 'object' ? translated?.[lang] || translated?.en : name;
+    if (typeof text !== 'string') {
+        return '';
+    }
+    let out = '';
+    let bytes = 0;
+    for (const char of text.replace(/\p{Cc}+/gu, ' ').trim()) {
+        bytes += Buffer.byteLength(char);
+        if (bytes > MAX_NAME_BYTES) {
+            break;
+        }
+        out += char;
+    }
+    return out.trimEnd();
 }
 /**
  * The name of a datapoint object: `<channel name>.<DATAPOINT>` when the system names the channel (as hm-rega

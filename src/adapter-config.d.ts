@@ -28,8 +28,10 @@ declare global {
             liteFingerprint: string;
             /** openccu-lite: the interface of this instance, e.g. `HmIP-RF` */
             liteInterface: string;
-            /** openccu-lite: name the objects and fill the rooms and functions from the system's metadata */
+            /** openccu-lite: fill the rooms and functions from the system's metadata (and the names, see liteNamesMode) */
             liteNames: boolean;
+            /** openccu-lite: the names of the devices and channels: `system`, `iobroker`, `off`, '' as liteNames */
+            liteNamesMode: string;
         }
     }
 }

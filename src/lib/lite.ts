@@ -15,6 +15,12 @@ export const LITE_INTERFACES = ['HmIP-RF', 'BidCos-RF', 'BidCos-Wired', 'Virtual
 /** The scopes the pairing asks for: paramsets are written (`configure`), the names are read */
 export const LITE_ACCESS = { devices: 'configure', names: 'read' } as const;
 
+/** The same for the mode in which the names of ioBroker are written to the system (`meta:write`) */
+export const LITE_ACCESS_NAMES_BACK = { devices: 'configure', names: 'configure' } as const;
+
+/** Where the names of the devices and channels come from: the system, ioBroker (written to the system), or neither */
+export type NamesMode = 'system' | 'iobroker' | 'off';
+
 /** The pairing waits at most this long for the approval (the system lets a request expire after five minutes) */
 export const PAIRING_TIMEOUT_MS = 5.5 * 60_000;
 
@@ -57,6 +63,24 @@ export function interfaceDaemon(iface: string): Daemon {
         default:
             return 'rfd';
     }
+}
+
+/**
+ * What the instance takes from the system. `liteNamesMode` came later than `liteNames`, which was the one option for
+ * names, rooms and functions: as long as it is not set, the names follow `liteNames`.
+ *
+ * @param config the two options
+ * @param config.liteNames rooms and functions from the system (on when missing)
+ * @param config.liteNamesMode the names, '' or missing: as `liteNames`
+ */
+export function liteSyncOf(config: { liteNames?: boolean; liteNamesMode?: string }): {
+    names: NamesMode;
+    enums: boolean;
+} {
+    const enums = config.liteNames !== false;
+    const mode = config.liteNamesMode;
+    const names = mode === 'system' || mode === 'iobroker' || mode === 'off' ? mode : enums ? 'system' : 'off';
+    return { names, enums };
 }
 
 /** The fields of the instance configuration that name the system (the same as for a CCU) */
@@ -234,6 +258,34 @@ export function objectIdOfAddress(address: string): string {
  */
 export function refOfAddress(iface: string, address: string): string {
     return `${iface}.${address}`;
+}
+
+/** The longest name the system stores, in bytes (UTF-8) */
+const MAX_NAME_BYTES = 255;
+
+/**
+ * The name of an object as the system can store it: of a name with translations the one in the system language, else
+ * the English one; control characters become a space, and a name too long is cut. '' when there is none.
+ *
+ * @param name `common.name`
+ * @param lang the system language of ioBroker
+ */
+export function nameText(name: unknown, lang: string): string {
+    const translated = name as Record<string, unknown> | null | undefined;
+    const text = typeof name === 'object' ? translated?.[lang] || translated?.en : name;
+    if (typeof text !== 'string') {
+        return '';
+    }
+    let out = '';
+    let bytes = 0;
+    for (const char of text.replace(/\p{Cc}+/gu, ' ').trim()) {
+        bytes += Buffer.byteLength(char);
+        if (bytes > MAX_NAME_BYTES) {
+            break;
+        }
+        out += char;
+    }
+    return out.trimEnd();
 }
 
 /**

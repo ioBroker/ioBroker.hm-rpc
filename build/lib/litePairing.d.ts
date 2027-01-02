@@ -44,7 +44,8 @@ export declare class LitePairing {
      * `PairingError` naming the reason.
      *
      * @param url the system's URL from the form (`liteUrlOf`), '' when no address was entered
+     * @param writeNames whether the token has to write names (the names of ioBroker lead)
      */
-    pair(url: string): Promise<PairingResult>;
+    pair(url: string, writeNames?: boolean): Promise<PairingResult>;
     private run;
 }

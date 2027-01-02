@@ -116,7 +116,7 @@ const timers = new Set<NodeJS.Timeout>();
  * The adapter mock of `@iobroker/testing`, completed with what the real adapter has and the mock lacks: the timer
  * helpers, `delay`, `restart`, `version`, `host`, the promise variants of `delObject` and `delForeignObject` (with
  * `recursive`), `setObjectAsync` without the mock's rewrite of the object's `_id`, the object views of the adapter and
- * `getForeignObjectsAsync` with a type filter for every object type (the mock's knows state, channel and device only,
+ * `extendForeignObjectAsync` as a deep merge, and `getForeignObjectsAsync` with a type filter for every object type (the mock's knows state, channel and device only,
  * so it never finds an enum)
  *
  * @param adapter the mock
@@ -145,6 +145,11 @@ export function completeAdapterMock(adapter: MockAdapter, db: MockDatabase): Moc
         const full = id.startsWith(`${a.namespace}.`) ? id : `${a.namespace}.${id}`;
         db.publishObject({ ...structuredClone(obj), _id: full } as ioBroker.Object);
         return Promise.resolve({ id: full });
+    };
+    // js-controller merges deeply, the mock replaces `common` and `native` as a whole
+    a.extendForeignObjectAsync = (id: string, part: ioBroker.PartialObject) => {
+        db.publishObject({ ...merged(db.getObject(id) ?? {}, part), _id: id });
+        return Promise.resolve({ id });
     };
     // the object views of the adapter (the promisified variant does not see a stubbed getObjectView)
     a.getObjectViewAsync = (design: string, search: string, params: { startkey: string; endkey: string }) =>
@@ -180,6 +185,16 @@ export function completeAdapterMock(adapter: MockAdapter, db: MockDatabase): Moc
         a.restartCalls++;
     };
     return adapter;
+}
+
+/** `part` merged into `target`, lists replaced */
+function merged(target: object, part: object): Record<string, unknown> {
+    const isMap = (v: unknown): v is object => typeof v === 'object' && v !== null && !Array.isArray(v);
+    const out: Record<string, unknown> = { ...target };
+    for (const [key, value] of Object.entries(structuredClone(part))) {
+        out[key] = isMap(value) && isMap(out[key]) ? merged(out[key], value) : value;
+    }
+    return out;
 }
 
 /** Clears every timer the mocks started, so mocha ends */

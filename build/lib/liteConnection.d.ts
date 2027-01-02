@@ -70,6 +70,8 @@ export declare class LiteConnection {
     start(register: (server: CallbackServer) => void): Promise<void>;
     /** The live copy of the system's names and taxonomy */
     get meta(): OccuLite['meta'] | undefined;
+    /** Whether the token covers a scope, e.g. `meta:write` */
+    hasScope(scope: string): boolean;
     /** The last value of every datapoint the system's state store keeps, keyed `<iface>.<address>.<KEY>` */
     get values(): OccuLite['values'] | undefined;
     /** The device and channel descriptions the system holds now, keyed `<iface>.<address>`: the live picture */

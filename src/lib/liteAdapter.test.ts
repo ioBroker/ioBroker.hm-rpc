@@ -615,6 +615,419 @@ describe('hm-rpc in the openccu-lite mode', function () {
         });
     });
 
+    describe('the names of ioBroker written to the system', () => {
+        const REF = `${IFACE}.${DEVICE}`;
+        const REF1 = `${REF}:1`;
+        const back = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+            liteConfig({ liteNamesMode: 'iobroker', ...extra });
+        const pause = (ms = 500): Promise<void> => new Promise(res => setTimeout(res, ms));
+
+        /** the names written to the system, one entry per request */
+        const written = (): unknown[] =>
+            box!.metaWrites.map(w =>
+                Object.fromEntries(
+                    Object.entries((w.body as { set: Record<string, { name: string }> }).set).map(([ref, v]) => [
+                        ref,
+                        v.name,
+                    ]),
+                ),
+            );
+        const nameOf = (id: string): unknown => db.getObject(id)?.common.name;
+        const markOf = (id: string): unknown => db.getObject(id)?.native.hmRpc?.name;
+
+        /** The start, with the object changes reported to the adapter as js-controller does: also its own ones */
+        async function startBack(config = back()): Promise<void> {
+            adapter = createAdapter(db, config);
+            onMessage = adapter.messageHandler;
+            const a = adapter as any;
+            a.subscribed = [];
+            a.subscribeObjectsAsync = (pattern: string) => {
+                a.subscribed.push(pattern);
+                return Promise.resolve();
+            };
+            for (const method of ['extendForeignObjectAsync', 'setObjectAsync']) {
+                const original = a[method].bind(a);
+                a[method] = async (id: string, ...rest: unknown[]) => {
+                    const result = await original(id, ...rest);
+                    report(id.startsWith(`${NS}.`) ? id : `${NS}.${id}`);
+                    return result;
+                };
+            }
+            await adapter.readyHandler();
+        }
+
+        function report(id: string): void {
+            const a = adapter as any;
+            if (a?.subscribed.length) {
+                a.objectChangeHandler(id, structuredClone(db.getObject(id)));
+            }
+        }
+
+        /** The user renames an object in ioBroker */
+        function rename(id: string, name: unknown): void {
+            const obj = structuredClone(db.getObject(id)!);
+            obj.common.name = name as string;
+            db.publishObject(obj);
+            report(id);
+        }
+
+        /** What the system does after a write: the names stored, one event per object, all with one revision */
+        function echo(): void {
+            const meta = box!.opts.meta!;
+            const { set } = box!.metaWrites.at(-1)!.body as { set: Record<string, { name: string }> };
+            for (const [ref, { name }] of Object.entries(set)) {
+                meta.objects[ref] = { ...(meta.objects[ref] as object), name };
+                box!.metaEvent({ revision: meta.revision, kind: 'object.updated', ref, value: meta.objects[ref] });
+            }
+        }
+
+        /** The system renames an object */
+        function renameOnSystem(ref: string, name: string): void {
+            const meta = box!.opts.meta!;
+            meta.objects[ref] = { ...(meta.objects[ref] as object), name };
+            meta.revision++;
+            box!.metaEvent({ revision: meta.revision, kind: 'object.updated', ref, value: meta.objects[ref] });
+        }
+
+        async function stop(): Promise<void> {
+            await new Promise<void>(res => void adapter!.unloadHandler(res));
+            adapter = undefined;
+        }
+
+        /** an instance whose objects took the names of the system */
+        async function inStep(): Promise<void> {
+            box = await startFakeBox();
+            await startBack();
+            await waitFor(() => markOf(CH1) === 'Stehlampe Schalter' && markOf(DEV) === 'Stehlampe', 5000, 'the names');
+            await created();
+        }
+
+        /** the objects of an instance that already ran, with names of their own */
+        function existing(names: { dev: unknown; ch1: unknown }): void {
+            db.publishObject({
+                _id: DEV,
+                type: 'device',
+                common: { name: names.dev as string },
+                native: { ADDRESS: DEVICE, VERSION: 1 },
+            });
+            db.publishObject({
+                _id: CH1,
+                type: 'channel',
+                common: { name: names.ch1 as string },
+                native: { ADDRESS: `${DEVICE}:1`, VERSION: 1 },
+            });
+            db.publishObject({
+                _id: `${CH1}.STATE`,
+                type: 'state',
+                common: { name: 'STATE', type: 'boolean', role: 'switch', read: true, write: true },
+                native: { TYPE: 'BOOL' },
+            });
+        }
+
+        it('leaves an existing instance as it is, whatever liteNames says', async () => {
+            for (const { config, name } of [
+                { config: { liteNames: true }, name: 'Stehlampe' },
+                { config: { liteNames: true, liteNamesMode: '' }, name: 'Stehlampe' },
+                { config: { liteNames: undefined }, name: 'Stehlampe' },
+                { config: { liteNames: undefined, liteNamesMode: '' }, name: 'Stehlampe' },
+                { config: { liteNames: false }, name: 'Mine' },
+                { config: { liteNames: false, liteNamesMode: '' }, name: 'Mine' },
+            ]) {
+                db = new MockDatabase();
+                existing({ dev: 'Mine', ch1: 'My switch' });
+                box = await startFakeBox();
+                await startBack(liteConfig(config));
+                await waitFor(() => nameOf(DEV) === name, 5000, `the name with ${JSON.stringify(config)}`);
+                await pause();
+                expect(nameOf(DEV)).to.equal(name);
+                expect(nameOf(CH1)).to.equal(name === 'Mine' ? 'My switch' : 'Stehlampe Schalter');
+                expect(nameOf(`${CH1}.STATE`)).to.equal(name === 'Mine' ? 'STATE' : 'Stehlampe Schalter.STATE');
+                expect(db.getObject('enum.rooms.Ground_floor_Living_room') !== undefined).to.equal(name !== 'Mine');
+                expect(db.getObject(DEV)!.native).not.to.have.property('hmRpc');
+                expect((adapter as any).subscribed, 'no object changes wanted').to.deep.equal([]);
+                expect(box.metaWrites).to.deep.equal([]);
+                expect(adapter!.log.warn.calledWithMatch(/written to the system/)).to.equal(false);
+                await stop();
+                await box.stop();
+            }
+        });
+
+        it('takes only the names, or only the rooms and functions', async () => {
+            box = await startFakeBox();
+            await startBack(liteConfig({ liteNames: false, liteNamesMode: 'system' }));
+            await named();
+            await pause();
+            expect(db.getObject('enum.rooms.Ground_floor_Living_room')).to.be.undefined;
+            await stop();
+
+            db = new MockDatabase();
+            await startBack(liteConfig({ liteNames: true, liteNamesMode: 'off' }));
+            await waitFor(() => db.getObject('enum.rooms.Ground_floor_Living_room') !== undefined, 5000, 'the room');
+            expect(nameOf(DEV)).to.equal(DEVICE);
+            expect(nameOf(`${CH1}.STATE`)).to.equal('STATE');
+            expect(box.metaWrites).to.deep.equal([]);
+        });
+
+        it('gives new devices the name of the system, the states keep theirs, the rooms are filled', async () => {
+            await inStep();
+            expect(nameOf(DEV)).to.equal('Stehlampe');
+            expect(nameOf(CH1)).to.equal('Stehlampe Schalter');
+            expect(nameOf(CH0), 'no name on the system').to.equal(`${DEVICE}:0`);
+            expect(nameOf(`${CH1}.STATE`)).to.equal('STATE');
+            await waitFor(() => db.getObject('enum.rooms.Ground_floor_Living_room') !== undefined, 5000, 'the room');
+            await pause();
+            expect(box!.metaWrites).to.deep.equal([]);
+        });
+
+        it('writes a rename once: neither the echo of the system nor the own object write starts another', async () => {
+            await inStep();
+            rename(CH1, 'Kitchen lamp');
+            await waitFor(() => box!.metaWrites.length === 1, 5000, 'the write');
+            expect(box!.metaWrites[0].method).to.equal('POST');
+            expect(box!.metaWrites[0].path).to.equal('/objects:bulk');
+            expect(written()).to.deep.equal([{ [REF1]: 'Kitchen lamp' }]);
+            echo();
+            await waitFor(() => markOf(CH1) === 'Kitchen lamp', 3000, 'the name remembered');
+            const extend = (adapter as any).extendForeignObjectAsync;
+            let objectWrites = 0;
+            (adapter as any).extendForeignObjectAsync = (...args: unknown[]) => {
+                objectWrites++;
+                return extend(...args);
+            };
+            await pause(1500);
+            expect(box!.metaWrites.length).to.equal(1);
+            expect(objectWrites, 'nothing left to remember').to.equal(0);
+            expect(nameOf(CH1)).to.equal('Kitchen lamp');
+            expect(nameOf(`${CH1}.STATE`), 'the states are not named').to.equal('STATE');
+        });
+
+        it('writes several renames as one change, also when the echo carries one revision for all', async () => {
+            await inStep();
+            rename(DEV, 'Lamp');
+            rename(CH1, 'Lamp switch');
+            rename(CH0, 'Lamp service');
+            await waitFor(() => box!.metaWrites.length > 0, 5000, 'the write');
+            echo();
+            await pause(1500);
+            expect(written()).to.deep.equal([{ [REF]: 'Lamp', [REF1]: 'Lamp switch', [`${REF}:0`]: 'Lamp service' }]);
+            expect([DEV, CH1, CH0].map(nameOf)).to.deep.equal(['Lamp', 'Lamp switch', 'Lamp service']);
+        });
+
+        it('does not write an empty name or the address: the object takes the name of the system again', async () => {
+            await inStep();
+            for (const none of ['', `${DEVICE}:1`]) {
+                rename(CH1, none);
+                await waitFor(() => nameOf(CH1) === 'Stehlampe Schalter', 5000, 'the name of the system');
+            }
+            await pause();
+            expect(box!.metaWrites).to.deep.equal([]);
+        });
+
+        it('writes the text of a name with translations and keeps the object', async () => {
+            db.publishObject({ _id: 'system.config', type: 'config', common: { language: 'de' }, native: {} });
+            await inStep();
+            const name = { en: 'Lamp', de: 'Lampe' };
+            rename(CH1, name);
+            await waitFor(() => box!.metaWrites.length === 1, 5000, 'the write');
+            echo();
+            rename(DEV, { en: 'Floor lamp', fr: 'Lampadaire' });
+            await waitFor(() => box!.metaWrites.length === 2, 5000, 'the second write');
+            echo();
+            // another language changed: the system's name stays the same
+            rename(CH1, { ...name, fr: 'Lampe de cuisine' });
+            await pause(1000);
+            expect(written()).to.deep.equal([{ [REF1]: 'Lampe' }, { [REF]: 'Floor lamp' }]);
+            expect(nameOf(CH1)).to.deep.equal({ ...name, fr: 'Lampe de cuisine' });
+            expect(nameOf(DEV)).to.deep.equal({ en: 'Floor lamp', fr: 'Lampadaire' });
+        });
+
+        it('leaves a rename on the system alone and writes the next one of ioBroker over it', async () => {
+            await inStep();
+            renameOnSystem(REF1, 'Renamed there');
+            await pause(1000);
+            expect(nameOf(CH1)).to.equal('Stehlampe Schalter');
+            expect(box!.metaWrites).to.deep.equal([]);
+            rename(CH1, 'Renamed here');
+            await waitFor(() => box!.metaWrites.length === 1, 5000, 'the write');
+            expect(written()).to.deep.equal([{ [REF1]: 'Renamed here' }]);
+        });
+
+        it('writes what was renamed while the instance was stopped', async () => {
+            await inStep();
+            await stop();
+            rename(CH1, 'Renamed offline');
+            await startBack();
+            await waitFor(() => box!.metaWrites.length === 1, 5000, 'the write');
+            echo();
+            await waitFor(() => markOf(CH1) === 'Renamed offline', 3000, 'the name remembered');
+            await stop();
+            await startBack();
+            await pause(1000);
+            expect(written(), 'once, not at every start').to.deep.equal([{ [REF1]: 'Renamed offline' }]);
+        });
+
+        it('writes what was renamed while the system was not connected', async () => {
+            await inStep();
+            box!.dropStreams();
+            await waitFor(() => db.getState(`${NS}.info.connection`)?.val === false, 5000, 'disconnected');
+            rename(CH1, 'Renamed offline');
+            await waitFor(() => box!.metaWrites.length === 1, 10_000, 'the write after the reconnect');
+            expect(db.getState(`${NS}.info.connection`)?.val).to.equal(true);
+            expect(written()).to.deep.equal([{ [REF1]: 'Renamed offline' }]);
+        });
+
+        it('writes what was renamed while the interface process was stopped', async () => {
+            await inStep();
+            box!.setInterface(IFACE, false);
+            await pause(300);
+            rename(CH1, 'Renamed meanwhile');
+            await pause(1000);
+            expect(box!.metaWrites).to.deep.equal([]);
+            box!.setInterface(IFACE, true);
+            await waitFor(() => box!.metaWrites.length === 1, 5000, 'the write');
+            expect(written()).to.deep.equal([{ [REF1]: 'Renamed meanwhile' }]);
+        });
+
+        it('writes nothing when it is switched on; later renames are written', async () => {
+            existing({ dev: 'Mine', ch1: 'My switch' });
+            box = await startFakeBox();
+            await startBack();
+            await pause(1000);
+            expect(box.metaWrites).to.deep.equal([]);
+            expect([nameOf(DEV), nameOf(CH1)]).to.deep.equal(['Mine', 'My switch']);
+            expect(markOf(DEV), 'never the same on both sides').to.be.undefined;
+            rename(DEV, 'Mine too');
+            await waitFor(() => box!.metaWrites.length === 1, 5000, 'the write');
+            expect(written()).to.deep.equal([{ [REF]: 'Mine too' }]);
+        });
+
+        it('forgets the names in common while another mode is set', async () => {
+            await inStep();
+            await stop();
+            await startBack(liteConfig({ liteNamesMode: 'off' }));
+            await waitFor(() => !markOf(CH1) && !markOf(DEV), 5000, 'the names forgotten');
+            rename(CH1, 'Renamed meanwhile');
+            await pause();
+            await stop();
+            await startBack();
+            await pause(1000);
+            expect(box!.metaWrites, 'switching on again writes nothing').to.deep.equal([]);
+            expect(nameOf(CH1)).to.equal('Renamed meanwhile');
+        });
+
+        it('keeps the name of a device the system announces again', async () => {
+            await inStep();
+            rename(DEV, 'Lamp');
+            rename(CH1, { en: 'Lamp switch', de: 'Lampenschalter' });
+            await waitFor(() => box!.metaWrites.length > 0, 5000, 'the write');
+            echo();
+            await waitFor(() => markOf(CH1) === 'Lamp switch', 3000, 'the name remembered');
+            await stop();
+            // a firmware update: the descriptions have another version, the objects are written anew
+            for (const device of box!.opts.devices![IFACE]) {
+                device.VERSION = 2;
+            }
+            await startBack();
+            await waitFor(() => db.getObject(CH1)?.native.VERSION === 2, 5000, 'the objects written anew');
+            await pause(1000);
+            expect(nameOf(DEV)).to.equal('Lamp');
+            expect(nameOf(CH1)).to.deep.equal({ en: 'Lamp switch', de: 'Lampenschalter' });
+            expect(markOf(CH1)).to.equal('Lamp switch');
+            expect(box!.metaWrites.length, 'nothing written again').to.equal(1);
+        });
+
+        it('keeps running without the permission and says once what to do', async () => {
+            box = await startFakeBox({ scopes: ['rpc:read', 'rpc:control', 'rpc:configure', 'meta:read'] });
+            await startBack();
+            await waitFor(() => markOf(CH1) === 'Stehlampe Schalter', 5000, 'the names');
+            rename(CH1, 'Kitchen lamp');
+            await pause(1000);
+            rename(CH1, 'Kitchen light');
+            await pause(1000);
+            expect(box.metaWrites).to.deep.equal([]);
+            const warnings = (adapter!.log.warn.args as string[][]).filter(([m]) => /Pair the instance again/.test(m));
+            expect(warnings.length).to.equal(1);
+            expect(db.getState(`${NS}.info.connection`)?.val).to.equal(true);
+            expect(nameOf(CH1)).to.equal('Kitchen light');
+            expect(await send(adapter!, onMessage, 'lite:writeNames', {})).to.deep.equal({ error: 'no-access' });
+            box.event(IFACE, `${DEVICE}:1`, 'STATE', false);
+            await waitFor(() => db.getState(`${CH1}.STATE`)?.val === false, 3000, 'the event');
+            await stop();
+            // paired again: the renames since then are written
+            box.opts.scopes = ['*'];
+            await startBack();
+            await waitFor(() => box!.metaWrites.length === 1, 5000, 'the write');
+            expect(written()).to.deep.equal([{ [REF1]: 'Kitchen light' }]);
+        });
+
+        it('takes a permission withdrawn while it runs (403) the same way', async () => {
+            await inStep();
+            box!.opts.scopes = ['rpc:read', 'rpc:control', 'rpc:configure', 'meta:read'];
+            rename(CH1, 'Kitchen lamp');
+            await waitFor(() => adapter!.log.warn.calledWithMatch(/Pair the instance again/), 5000, 'the warning');
+            rename(DEV, 'Lamp');
+            await pause(1000);
+            const warnings = (adapter!.log.warn.args as string[][]).filter(([m]) => /Pair the instance again/.test(m));
+            expect(warnings.length).to.equal(1);
+            expect(markOf(CH1), 'still to be written').to.equal('Stehlampe Schalter');
+            expect(db.getState(`${NS}.info.connection`)?.val).to.equal(true);
+        });
+
+        it('compares and writes all names for the settings', async () => {
+            existing({ dev: 'Mine', ch1: 'Stehlampe Schalter' });
+            box = await startFakeBox();
+            await startBack();
+            await waitFor(() => markOf(CH1) === 'Stehlampe Schalter', 5000, 'the first pass');
+            expect(await send(adapter!, onMessage, 'lite:compareNames', {})).to.deep.equal({
+                result: 'compared',
+                args: [1, 2],
+            });
+            expect(box.metaWrites).to.deep.equal([]);
+            expect(await send(adapter!, onMessage, 'lite:writeNames', {})).to.deep.equal({
+                result: 'written',
+                args: [1],
+            });
+            expect(written()).to.deep.equal([{ [REF]: 'Mine' }]);
+            echo();
+            expect(await send(adapter!, onMessage, 'lite:compareNames', {})).to.deep.equal({
+                result: 'compared',
+                args: [0, 2],
+            });
+            expect(await send(adapter!, onMessage, 'lite:writeNames', {})).to.deep.equal({
+                result: 'written',
+                args: [0],
+            });
+            expect(box.metaWrites.length).to.equal(1);
+            box.setInterface(IFACE, false);
+            await pause(300);
+            expect(await send(adapter!, onMessage, 'lite:compareNames', {})).to.deep.equal({ error: 'not-connected' });
+        });
+
+        it('answers the buttons with an error while another mode is set', async () => {
+            box = await startFakeBox();
+            await startBack(liteConfig());
+            expect(await send(adapter!, onMessage, 'lite:compareNames', {})).to.deep.equal({ error: 'not-active' });
+            expect(await send(adapter!, onMessage, 'lite:writeNames', {})).to.deep.equal({ error: 'not-active' });
+        });
+
+        it('asks for the permission to write names in this mode only', async () => {
+            box = await startFakeBox();
+            await startBack(liteConfig({ liteToken: '' }));
+            const parts = liteUrlPartsOf(box.url);
+            const message = { address: parts.homematicAddress, port: parts.homematicPort, https: 'false' };
+            for (const names of [undefined, '', 'system', 'off', 'iobroker']) {
+                const pending = send(adapter!, onMessage, 'lite:pair', { ...message, names });
+                await waitFor(() => box!.pairings.size === 1, 3000, 'the request');
+                const [[id, request]] = [...box.pairings];
+                const write = names === 'iobroker';
+                expect(request.access).to.deep.equal({ devices: 'configure', names: write ? 'configure' : 'read' });
+                expect(request.scopes.includes('meta:write')).to.equal(write);
+                box.approve(id);
+                expect((await pending).native.liteToken).to.match(/^olt_/);
+            }
+        });
+    });
+
     describe('connection failures', () => {
         it('does not retry a refused token, asks for a new pairing', async () => {
             box = await startFakeBox();
